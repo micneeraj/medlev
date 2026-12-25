@@ -1,6 +1,6 @@
 // Firebase app, App Check and Firebase AI Logic. Config reused from the spike.
 import { initializeApp } from "firebase/app";
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider, type AppCheck } from "firebase/app-check";
 import { getAI, GoogleAIBackend } from "firebase/ai";
 
 // Firebase web config (public by design).
@@ -27,8 +27,9 @@ if (isLocal) {
 }
 const SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY as string | undefined;
 export const appCheckReady = isLocal || !!SITE_KEY;
+export let appCheck: AppCheck | null = null;
 try {
-  initializeAppCheck(app, {
+  appCheck = initializeAppCheck(app, {
     provider: new ReCaptchaEnterpriseProvider(SITE_KEY || "app-check-key-not-configured"),
     isTokenAutoRefreshEnabled: true,
   });

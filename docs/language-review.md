@@ -80,3 +80,7 @@ The English first-run clip transcribed the name as "Medliv"; listen and confirm 
 
 ## Older translations
 Most Punjabi, Gujarati, Marathi, Kannada and Tamil screen text was AI-assisted in the earlier project and has not had a native speaker's review. Sheets: `i18n/manual/*.tsv`, `i18n/review/*.csv`.
+
+## Voice consent and privacy lines (pa, gu, mr, kn, ta)
+
+The consent, privacy, "name unclear", "photo unclear" lines in `src/components/VoiceConsent.tsx` and the batch read-back in `worker/src/readback.js` are machine-written and need a native speaker to check them.

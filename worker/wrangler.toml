@@ -2,3 +2,18 @@ name = "medlev-voice"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
+
+# Per phone (IP): 20 requests a minute.
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "7001"
+simple = { limit = 20, period = 60 }
+
+# Whole app: a daily ceiling, so the Sarvam credits cannot be drained.
+[[durable_objects.bindings]]
+name = "CAP"
+class_name = "DailyCap"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["DailyCap"]

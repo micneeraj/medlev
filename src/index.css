@@ -99,9 +99,9 @@ html:is([lang="ta"], [lang="kn"], [lang="gu"], [lang="pa"]) .nav-label { font-si
 @media (max-height: 780px) {
   .result-title { font-size: 29px; }
   .result-title.long { font-size: 27px; }
-  .on-field > header { padding-top: 6px; }
+  .on-field > header { padding-top: 8px; }
   .on-field > header > div:first-child { min-height: 52px; }
-  .result-word-row { margin-top: 6px; }
+  .result-word-row { margin-top: 8px; }
   .result-word-row > svg { width: 34px; height: 34px; }
 }
 html:is([lang="ta"], [lang="kn"], [lang="pa"], [lang="gu"]) .result-title { font-size: 22px; line-height: 1.3; }
@@ -123,6 +123,9 @@ html[lang="hi"] [class*="tracking-"] { letter-spacing: 0 !important; }
 
 button, a, input, select, textarea, summary { transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease), transform var(--dur) var(--ease), opacity var(--dur) var(--ease); }
 
+/* Every press is felt: elders often tap twice when nothing moves. */
+button:not(:disabled):active, a:active, summary:active { transform: scale(.98); opacity: .9; }
+
 /* Skeleton loaders. */
 @keyframes shimmer { 100% { transform: translateX(100%); } }
 .skeleton { position: relative; overflow: hidden; background: var(--sand); border-radius: 12px; }
@@ -135,7 +138,7 @@ button, a, input, select, textarea, summary { transition: background-color var(-
 }
 
 /* Tamil, Kannada, Punjabi and Gujarati labels run long: icon goes above the words. */
-html:is([lang="ta"], [lang="kn"], [lang="pa"], [lang="gu"]) .quiet-actions > button { flex-direction: column; gap: 2px; padding: 8px 6px; border-radius: 24px; line-height: 1.25; }
+html:is([lang="ta"], [lang="kn"], [lang="pa"], [lang="gu"]) .quiet-actions > button { flex-direction: column; gap: 2px; padding: 8px 4px; border-radius: 24px; line-height: 1.25; }
 
 /* Long regional text: the data date goes under the action card so the answer and the button come first. */
 html:is([lang="ta"], [lang="kn"], [lang="pa"], [lang="gu"]) .result-date { order: 1; margin-top: 12px; border-bottom-width: 0; padding-bottom: 0; }

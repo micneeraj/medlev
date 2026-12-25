@@ -5,6 +5,9 @@ import { useApp } from "../state";
 import { Button, Card, ErrorCard, Page, SourceChip, Spinner, inputCls, cx } from "../components/ui";
 import { CloserPhotoNeeded, readStrip, traceStart, traceTake, type AiStep } from "../lib/ai";
 import { expiryAsk, expiryForCheck, fieldConfidence, mergeLabels, needsCheck, photoUnreadable, type LabelKey, type LabelReading } from "../lib/label";
+import { hasVoiceConsent, pickLine, PHOTO_UNCLEAR } from "../components/VoiceConsent";
+import { readBack, sarvamOn, stopReadback } from "../lib/sarvam";
+import { isRegional } from "../lib/i18n";
 import { BatchKeypad } from "../components/Keypad";
 import { photoErrorKey, type ErrorKey } from "../lib/errors";
 import { useRunCheck } from "../useCheck";
@@ -44,7 +47,7 @@ const LABELS: Record<LabelKey, { hi: string; en: string }> = {
 };
 
 export default function Photo() {
-  const { t, lang, online, screen, say, go, noteAi } = useApp();
+  const { t, lang, uiLang, muted, online, screen, say, go, noteAi } = useApp();
   const prefill = screen.name === "photo" ? screen.prefill : undefined;
   // A batch heard by speech: an editable candidate on this confirm screen, never checked until Confirm.
   const spoken = prefill?.spoken;
@@ -71,6 +74,16 @@ export default function Photo() {
   const [form, setForm] = useState<Record<LabelKey, string>>({ name: prefill?.name ?? "", manufacturer: "", batch: spoken?.candidate ?? "", expiry: "" });
   const [edited, setEdited] = useState<Partial<Record<LabelKey, boolean>>>({});
   const [keypad, setKeypad] = useState(false);
+
+  // Read the batch back before anything is checked; the person says yes by pressing Confirm.
+  const toRead = (reading || spoken) && !busy ? form.batch : "";
+  const speechLang = isRegional(uiLang) ? uiLang : lang;
+  useEffect(() => {
+    if (!toRead || muted || !sarvamOn() || !hasVoiceConsent()) return;
+    let live = true;
+    const id = setTimeout(() => void readBack(toRead, speechLang, () => live), 900);
+    return () => { live = false; clearTimeout(id); stopReadback(); };
+  }, [toRead, speechLang, muted]);
 
   async function onFile(f?: File) {
     if (!f) return;
@@ -169,11 +182,11 @@ export default function Photo() {
       )}
 
       {closer && !busy && (
-        <div className="mt-4" data-testid="closer-photo"><ErrorCard k="closerPhoto" on={{ closer: () => camRef.current?.click(), type: () => go({ name: "type", prefill: { name: form.name } }) }} /></div>
+        <div className="mt-4" data-testid="closer-photo"><p className="mb-2 text-[20px] font-semibold leading-snug text-ink">{pickLine(PHOTO_UNCLEAR, speechLang)}</p><ErrorCard k="closerPhoto" on={{ closer: () => camRef.current?.click(), type: () => go({ name: "type", prefill: { name: form.name } }) }} /></div>
       )}
 
       {error && !busy && (
-        <div className="mt-4"><ErrorCard k={errKey} on={{ retry: () => galRef.current?.click(), closer: () => camRef.current?.click(), type: () => go({ name: "type", prefill: { name: form.name } }) }} /></div>
+        <div className="mt-4">{errKey === "photoUnreadable" && <p className="mb-2 text-[20px] font-semibold leading-snug text-ink" data-testid="ask-nearby">{pickLine(PHOTO_UNCLEAR, speechLang)}</p>}<ErrorCard k={errKey} on={{ retry: () => galRef.current?.click(), closer: () => camRef.current?.click(), type: () => go({ name: "type", prefill: { name: form.name } }) }} /></div>
       )}
 
       {/* Confirm screen: nothing is checked until the user taps Confirm. */}

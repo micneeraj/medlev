@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { VoiceConsent, giveVoiceConsent, hasVoiceConsent, pickLine, NAME_UNCLEAR } from "../components/VoiceConsent";
+import { sarvamOn, sarvamTranscribe } from "../lib/sarvam";
 import { AnimatePresence, motion } from "framer-motion";
 import { Camera, ChevronRight, Grid3x3, Keyboard, Mic, Pill, RotateCcw, Search } from "lucide-react";
 import { useApp } from "../state";
@@ -39,7 +41,9 @@ export default function Voice() {
   // It switches to recording + Gemini transcript once, and stays there, when recognition is unavailable
   // or fails (see recordInstead). Recording is also the start where there is no browser recognition
   // (iPhone). Mic is hidden only when neither path exists.
-  const [hearing, setHearing] = useState<"browser" | "record">(initialHearing(browserSpeech));
+  const [hearing, setHearing] = useState<"browser" | "record">(sarvamOn() ? "record" : initialHearing(browserSpeech));
+  // Nothing opens the microphone until the person has read what happens to their voice and agreed.
+  const [consent, setConsent] = useState(hasVoiceConsent);
   const hearingRef = useRef(hearing);
   hearingRef.current = hearing;
   const speechSupported = hearing === "browser" || recordingSupported();
@@ -101,7 +105,7 @@ export default function Voice() {
   }
 
   const startListening = async () => {
-    if (micOn.current) return;
+    if (micOn.current || !hasVoiceConsent()) return;
     micOn.current = true;
     setNotUnderstood(false);
     setErrKey(null);
@@ -138,8 +142,10 @@ export default function Voice() {
       if (!navigator.onLine) { setOfflineVoice(true); return; }
       setProcessing(true);
       try {
-        const res = await withTimeout(transcribeAudio(clip, speechLang), 60000);
-        noteAi(res.source);
+        const res = sarvamOn()
+          ? { value: await sarvamTranscribe(clip, speechLang), source: null }
+          : await withTimeout(transcribeAudio(clip, speechLang), 60000);
+        if (res.source) noteAi(res.source);
         if (!res.value) { setNotUnderstood(true); promptThenListen(VOICE.fallback.clip); return; }
         if (echoed(res.value)) return;
         setTranscript(res.value);
@@ -190,10 +196,10 @@ export default function Voice() {
     // Listen only after the welcome clip has really finished (plus a short gap).
     alive.current = true;
     const tok = ++autoTok.current;
-    if (speechSupported) void listenAfter(afterSpeech(), () => void startListening(), () => alive.current && tok === autoTok.current);
+    if (speechSupported && consent) void listenAfter(afterSpeech(), () => void startListening(), () => alive.current && tok === autoTok.current);
     return () => { alive.current = false; rec.current?.stop(); clipRec.current?.cancel(); batchCtl.current?.cancelPending(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [consent]);
 
   async function understand(text: string, transcribed = false) {
     echoRetries.current = 0;
@@ -287,7 +293,7 @@ export default function Voice() {
     // Browser recognition unless it already failed on this screen (the medicine mic then switched to recording).
     // A regional language always tries it first, in English (batch letters are read in English): the medicine
     // mic having fallen back for ta-IN etc. says nothing about en-IN. batchMic itself falls back once, with no loop.
-    browser: () => browserSpeech && (isRegional(speechLang) || hearingRef.current === "browser"),
+    browser: () => browserSpeech && (isRegional(speechLang) || hearingRef.current === "browser") && !sarvamOn(),
     lang: () => speechLang,
     listenLang: () => (isRegional(speechLang) ? "en" : speechLang) as AppLang,
   };
@@ -305,7 +311,7 @@ export default function Voice() {
       record: (onDone) => record(onDone),
       // A regional batch that falls back to Gemini must not wait for ever (the medicine mic gives up after 60 s too).
       // Hindi / English: no limit, as before.
-      transcribe: async (clip) => { const p = transcribeBatch(clip, bd.current.lang()); const r = await (isRegional(bd.current.lang()) ? withTimeout(p, 60000) : p); noteAi(r.source); return r.value; },
+      transcribe: async (clip) => { if (sarvamOn()) return sarvamTranscribe(clip, bd.current.listenLang()); const p = transcribeBatch(clip, bd.current.lang()); const r = await (isRegional(bd.current.lang()) ? withTimeout(p, 60000) : p); noteAi(r.source); return r.value; },
       prompts: () => bd.current.prompts(),
       onBusy: (b) => { setBatchListening(b); if (b) setBatchError(false); },
       onHeard: (text) => bd.current.onHeard(text),
@@ -320,6 +326,8 @@ export default function Voice() {
       onHoldEnd: () => { setBatchHolding(false); batchCtl.current?.holdEnd(); },
     });
   }
+
+  if (!consent) return <VoiceConsent lang={speechLang} onYes={() => { giveVoiceConsent(); setConsent(true); }} onNo={() => go({ name: "type" })} />;
 
   return (
     <Page>
@@ -355,7 +363,10 @@ export default function Voice() {
                 </div>
               )}
               {notUnderstood && !listening && !processing && !errKey && (
-                <div className="mt-2"><ErrorCard k="micNoSpeech" on={{ retry: () => void startListening(), type: () => go({ name: "type" }) }} /></div>
+                <div className="mt-2">
+                  <p className="mb-2 text-center text-[20px] font-semibold leading-snug text-ink" data-testid="name-unclear">{pickLine(NAME_UNCLEAR, speechLang)}</p>
+                  <ErrorCard k="micNoSpeech" on={{ retry: () => void startListening(), type: () => go({ name: "type" }) }} />
+                </div>
               )}
               {errKey && !listening && speechSupported && (
                 <div className="mt-2"><ErrorCard k={errKey} on={{ retry: () => void startListening(), type: () => go({ name: "type" }) }} /></div>

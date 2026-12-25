@@ -1,4 +1,5 @@
 import { Bell, Camera, Cloud, Database, Flag, Lock, Mic, ListChecks, Smartphone } from "lucide-react";
+import { pickLine, VOICE_PRIVACY, PHOTO_PRIVACY } from "../components/VoiceConsent";
 import type { ReactNode } from "react";
 import { useApp } from "../state";
 import { Disclaimer, Page } from "../components/ui";
@@ -15,18 +16,16 @@ function Item({ icon, title, children }: { icon: ReactNode; title: string; child
 }
 
 export function Privacy() {
-  const { t, lang } = useApp();
+  const { t, lang, uiLang } = useApp();
   const hi = lang === "hi";
   return (
     <Page title={t("privacy")}>
       <div>
         <Item icon={<Mic size={22} />} title={hi ? "आवाज़" : "Voice"}>
-          {hi ? "हिन्दी/अंग्रेज़ी में ब्राउज़र आवाज़ को शब्दों में बदलता है; भाषा-पैक होने पर यह फ़ोन पर ही होता है। अन्य भाषाओं में (या जब ब्राउज़र यह न कर सके) 8 सेकंड तक की आवाज़ एक बार Google Gemini को केवल शब्दों में लिखने के लिए भेजी जाती है। आवाज़ कहीं सेव नहीं होती।"
-              : "In Hindi / English the browser turns your voice into text; with the language pack this happens on the phone. In other languages (or when the browser cannot), up to 8 seconds of audio is sent once to Google Gemini only to write it as text. Your voice is never stored."}
+          {pickLine(VOICE_PRIVACY, uiLang)}
         </Item>
         <Item icon={<Camera size={22} />} title={hi ? "फ़ोटो" : "Photos"}>
-          {hi ? "फ़ोटो सेव नहीं होती। इंटरनेट होने पर सिर्फ़ वही एक फ़ोटो लेबल पढ़ने के लिए Google Gemini (Firebase AI Logic) को भेजी जाती है। बिना इंटरनेट फ़ोटो फ़ोन पर ही पढ़ी जाती है।"
-              : "Photos are never stored. When online, only that single photo is sent to Google Gemini (Firebase AI Logic) to read the label. Offline, it is read on the phone."}
+          {pickLine(PHOTO_PRIVACY, uiLang)}
         </Item>
         <Item icon={<Database size={22} />} title={hi ? "दवा पेटी और परिवार" : "Cabinet and family"}>
           {hi ? "आपकी दवाएँ और परिवार के नंबर इसी फ़ोन में रहते हैं। कोई खाता, नाम या फ़ोन नंबर नहीं माँगा जाता।"
