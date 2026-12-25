@@ -132,7 +132,7 @@ export default function Photo() {
   const expAsk = expiryAsk(form.expiry, reading, { confirmed: expiryOk, edited: !!edited.expiry });
 
   return (
-    <Page title={lang === "hi" ? "फ़ोटो से जाँच" : "Photo check"}>
+    <Page title={spoken ? (lang === "hi" ? "पक्का कीजिए" : "Confirm") : lang === "hi" ? "फ़ोटो से जाँच" : "Photo check"}>
       <input ref={camRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
       <input ref={galRef} type="file" accept="image/*" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} data-testid="photo-input" />
 

@@ -2,7 +2,7 @@
 # the task runs as you while you are signed in. A missed run starts as soon as possible.
 $node = (Get-Command node).Source
 $script = Join-Path $PSScriptRoot "daily-refresh.mjs"
-$action = New-ScheduledTaskAction -Execute "conhost.exe" -Argument "--headless `"$node`" `"$script`"" -WorkingDirectory (Split-Path $PSScriptRoot)
+$action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"& '$node' '$script'; exit `$LASTEXITCODE`"" -WorkingDirectory (Split-Path $PSScriptRoot)
 $triggers = @(
   (New-ScheduledTaskTrigger -Daily -At "07:00"),
   (New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME)

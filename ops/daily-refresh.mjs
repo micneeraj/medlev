@@ -57,6 +57,7 @@ function publish(dir, repo, message) {
   run("git", ["add", ...FILES.filter((f) => existsSync(join(dir, f)))], dir);
   if (spawnSync("git", ["diff", "--cached", "--quiet"], { cwd: dir }).status === 0) return log(`${repo.name}: nothing new`);
   run("git", ["commit", "-q", "-m", message], dir);
+  run("git", ["pull", "-q", "--rebase", "origin", repo.branch], dir); // someone may have pushed during the download
   run("git", ["push", "-q", "origin", repo.branch], dir);
   log(`${repo.name}: data pushed`);
 }
