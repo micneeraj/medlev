@@ -28,8 +28,11 @@ mkdirSync(HOME, { recursive: true });
 if (existsSync(LOG) && statSync(LOG).size > 2e6) renameSync(LOG, LOG + ".old");
 const log = (s) => { const line = `${new Date().toISOString()} ${s}`; console.log(line); appendFileSync(LOG, line + "\n"); };
 
-function run(cmd, args, cwd, timeout = 300_000) {
-  const r = spawnSync(cmd, args, { cwd, encoding: "utf8", timeout, windowsHide: true, maxBuffer: 50e6, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } });
+// --test-offline: cut the download off from CDSCO, to prove that a failure is reported as a failure.
+const OFFLINE_TEST = process.argv.includes("--test-offline");
+
+function run(cmd, args, cwd, timeout = 300_000, extra = {}) {
+  const r = spawnSync(cmd, args, { cwd, encoding: "utf8", timeout, windowsHide: true, maxBuffer: 50e6, env: { ...process.env, GIT_TERMINAL_PROMPT: "0", ...extra } });
   if (r.status !== 0) throw new Error(`${cmd} ${args.join(" ")} failed: ${r.error?.message ?? (r.stderr || r.stdout || "").slice(-400)}`);
   return r.stdout;
 }
@@ -81,7 +84,7 @@ try {
   const dirs = REPOS.map((r) => checkout(r));
   const source = dirs[0];
   const today = new Date().toISOString().slice(0, 10); // the pipeline dates its checks in UTC
-  const out = run("python", ["-I", "data/build_dataset.py"], source, 30 * 60_000);
+  const out = run("python", ["-I", "data/build_dataset.py"], source, 30 * 60_000, OFFLINE_TEST ? { HTTPS_PROXY: "http://127.0.0.1:9", HTTP_PROXY: "http://127.0.0.1:9" } : {});
   const meta = JSON.parse(readFileSync(join(source, "public/data/meta.json"), "utf8"));
   if (out.includes("NOT PUBLISHED")) problems.push("CDSCO could not be checked; the last good data is still live. " + (out.split("NOT PUBLISHED")[1] ?? "").split("\n")[0]);
   else if (meta.lastChecked < today) problems.push(`Some official sources could not be checked (${meta.failed?.length ?? "?"} failures), so the check date stays at ${meta.lastChecked}.`);
@@ -104,7 +107,7 @@ try {
 if (problems.length) {
   for (const p of problems) log("FAILED: " + p);
   // Best effort notice on GitHub; the separate watchdog covers the case where this PC cannot reach GitHub either.
-  spawnSync("gh", ["issue", "create", "-R", "micneeraj/medlev", "--title", `Daily CDSCO refresh failed ${new Date().toISOString().slice(0, 10)}`, "--body", `@micneeraj ${problems.join("\n\n")}\n\nLog: ${LOG}`], { timeout: 60_000, windowsHide: true });
+  spawnSync("gh", ["issue", "create", "-R", "micneeraj/medlev", "--title", `${OFFLINE_TEST ? "TEST, ignore: " : ""}Daily CDSCO refresh failed ${new Date().toISOString().slice(0, 10)}`, "--body", `@micneeraj ${problems.join("\n\n")}\n\nLog: ${LOG}`], { timeout: 60_000, windowsHide: true });
   process.exit(1);
 }
 log("OK");

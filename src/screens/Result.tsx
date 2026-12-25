@@ -58,7 +58,7 @@ export default function Result() {
     <div className="mt-3 border-t border-current/35 pt-2">
       {input.demo && <DemoBadge />}
       <p className="sr-only">{t("medicineName")}</p>
-      <p className="text-[24px] font-bold leading-tight [overflow-wrap:anywhere]" translate="no">{input.name || "—"}</p>
+      {input.name && <p className="text-[24px] font-bold leading-tight [overflow-wrap:anywhere]" translate="no">{input.name}</p>}
       {regionalActive && isRegional(uiLang) && input.name && <p className="text-[19px] font-medium" lang={uiLang} translate="no" data-testid="name-translit">{transliterateName(input.name, uiLang)}</p>}
       <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
         <span className="text-[18px]">{t("batchNo")}</span>
@@ -76,7 +76,7 @@ export default function Result() {
   // One main button per result: call the doctor on RED / AMBER, save on GREY.
   const action = (
     <WhatToDo check={check}>
-      {level === "UNREADABLE" ? <UnreadableActions check={check} /> : showCallButtons(level) ? <CallButtons kinds={["doctor"]} /> : saveButton("primary")}
+      {level === "UNREADABLE" ? <UnreadableActions check={check} /> : showCallButtons(level) ? <CallButtons kinds={["doctor"]} /> : input.name ? saveButton("primary") : null}
     </WhatToDo>
   );
 

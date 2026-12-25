@@ -11,13 +11,12 @@ import { RecordCard } from "./RecordCard";
 import { BatchKeypad } from "./Keypad";
 import { ACTION, AMBER_REASON, AMBER_TITLE, GREY_NOTE, INFO_TOOL, NO_DATA, RED_TYPE, RESULT, actionKey, amberKind, fillNote } from "../content/messages";
 import { dataWarning } from "../lib/freshness";
-import { dateLabel, monthLabel, nextUpdateExpected } from "../lib/format";
+import { dateLabel, monthLabel } from "../lib/format";
 import { useRunCheck } from "../useCheck";
 import { displayName } from "../lib/displayName";
 
 const L = {
   upTo: { hi: "सरकारी डेटा जाँचा गया", en: "Official data checked up to" },
-  next: { hi: "अगला अपडेट अपेक्षित", en: "Next update expected" },
   todo: { hi: "मुझे क्या करना चाहिए?", en: "What should I do?" },
   details: { hi: "विवरण देखें", en: "See details" },
   hide: { hi: "विवरण छिपाएँ", en: "Hide details" },
@@ -36,7 +35,6 @@ const L = {
 /** "Official data checked up to <month>" + "Next update expected: <date>", on every result. */
 export function FreshnessLine({ className }: { className?: string }) {
   const { lang, dataMeta } = useApp();
-  const next = nextUpdateExpected(dataMeta?.latestMonth);
   const warn = dataWarning(dataMeta);
   return (
     <div className={cx("text-[18px] leading-snug", className)} data-testid="result-freshness">
@@ -44,7 +42,6 @@ export function FreshnessLine({ className }: { className?: string }) {
       <p>{L.source[lang]}</p>
       <p>{L.updated[lang]}: <b className="whitespace-nowrap" data-testid="result-updated">{dateLabel(dataMeta?.lastChecked, lang)}</b></p>
       <p>{L.upTo[lang]}: <b className="whitespace-nowrap" data-testid="result-upto">{monthLabel(dataMeta?.latestMonth, lang)}</b></p>
-      {next && <p>{L.next[lang]}: <b className="whitespace-nowrap" data-testid="result-next">{dateLabel(next.toISOString(), lang)}</b></p>}
     </div>
   );
 }

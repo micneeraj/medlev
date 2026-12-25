@@ -135,8 +135,9 @@ export function HomeScene({ className }: { className?: string }) {
         <rect x="62" y="214" width="98" height="102" rx="2" fill="url(#hs-boxface)" />
         <path d="M62 276h98v26H62Z" fill="#5C6F5D" />
         <path d="M160 276 176 262v25l-16 15Z" fill="#48584A" />
-        <path d="M80 226 68 231v9c0 8 5 13 12 16 7-3 12-8 12-16v-9Z" fill="#39221E" />
-        <rect x="73" y="237" width="14" height="7" rx="3.500" fill="#FFFCF6" transform="rotate(-40 80 240.500)" />
+        <rect x="70" y="228" width="22" height="24" rx="6" fill="#39221E" />
+        <rect x="73" y="234" width="16" height="7" rx="3.5" fill="#FFFCF6" transform="rotate(-18 81 237.5)" />
+        <path d="M81 242 85 248h-8Z" fill="#FFFCF6" />
         <rect x="100" y="232" width="48" height="6" rx="3" fill="#6B443D" opacity=".75" />
         <rect x="100" y="244" width="36" height="4" rx="2" fill="#6B443D" opacity=".35" />
         <rect x="74" y="262" width="62" height="4" rx="2" fill="#BC924C" />
@@ -212,7 +213,9 @@ export function EmptyShelf({ className }: { className?: string }) {
       <rect x="70" y="62" width="92" height="58" rx="2" fill="#FFFAEF" stroke="#D2BF9B" />
       <path d="M70 92h92v16H70Z" fill="#5C6F5D" />
       <path d="M70 62 52 40h88l22 22Z" fill="#F6EEDC" stroke="#D2BF9B" />
-      <path d="M102 70 90 75v8c0 8 5 13 12 15 7-2 12-7 12-15v-8Z" fill="#39221E" />
+      <rect x="91" y="68" width="22" height="22" rx="6" fill="#39221E" />
+      <rect x="94" y="73" width="16" height="7" rx="3.5" fill="#FFFCF6" transform="rotate(-18 102 76.5)" />
+      <path d="M102 81 106 87h-8Z" fill="#FFFCF6" />
       <path d="M210 118V74c0-8 4-10 4-16h16c0 6 4 8 4 16v44Z" fill="#849671" />
       <rect x="212" y="46" width="20" height="12" rx="2" fill="#F2EADA" />
       <rect x="210" y="84" width="24" height="20" fill="#F6EEDC" />
