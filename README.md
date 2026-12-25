@@ -17,6 +17,7 @@ New in Medlev:
 - Every result names the source and the date the data was last updated.
 - An unclear batch number has a "check the batch number again" step.
 - Lettering chosen for each of the seven scripts.
+- Two-way voice with Sarvam: a yes/no consent screen before the microphone, the batch read back aloud, and nothing checked until you confirm. The key stays in a Cloudflare Worker that only accepts the Medlev app, with per-phone and daily limits.
 - The daily data download runs from a computer that can reach CDSCO, reports failure when it cannot, and a separate watchdog warns when the live data is more than 3 days old.
 
 ## The problem
@@ -43,7 +44,7 @@ flowchart LR
   WATCH[GitHub watchdog] -- reads data date --> HOST
 ```
 
-Shared modules in `src/lib` handle scanning, voice, language and alerts; medicine is one module on top of them. AI (Gemini) may read a photo, understand speech and explain. **It never decides or changes a result**: that is [`src/lib/match.ts`](src/lib/match.ts). More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/PRIVACY.md](docs/PRIVACY.md).
+Shared modules in `src/lib` handle scanning, voice, language and alerts; medicine is one module on top of them. AI (Sarvam for speech, Gemini for photos and explanations) may help read, listen and explain. **It never decides or changes a result**: that is [`src/lib/match.ts`](src/lib/match.ts). More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## Data source
 
@@ -56,7 +57,7 @@ Only official CDSCO publications: the [NSQ / spurious alert portal](https://cdsc
 - GREY always says no alert was found for this batch and that this does not prove the medicine is safe.
 - If the check could not be done (no list, or a list more than 7 days old), it says so. It never shows GREY because of an error.
 - It never tells anyone to start, stop, change or replace a medicine, and points to a doctor or chemist.
-- Medicine photos and voice are kept out of logs. There is no analytics.
+- Medlev keeps medicine photos and voice out of its logs and has no analytics. Sarvam and Google keep what is sent to them under their own terms, and the app says so before the microphone opens.
 
 ## Tests
 
@@ -71,6 +72,7 @@ npm run eval:population
 ## Limits
 
 - GREY is not proof of safety. Lists come late, most batches are never tested, and a counterfeit can copy a real batch number.
+- Voice was tested with computer-made speech only, not with real people. A single spoken medicine name can be misheard, so you pick it from a list.
 - Accuracy on real strip photos and on real speakers of the five regional languages has not been measured.
 - Regional translations and new screen lines have not been checked by native speakers ([docs/language-review.md](docs/language-review.md)).
 - Notifications with the app fully closed are not verified on a device for Medlev.

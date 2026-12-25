@@ -30,7 +30,7 @@ Each device is identified by an anonymous Firebase Auth user id. The rules (`fir
 
 Not stored: names of the user, phone numbers, photos, voice recordings, health information. The rules reject any other field. The user can delete the device document, and removing the app data deletes the local copy.
 
-The daily push job (`scripts/daily-push.ts`) reads the `meds` documents and the official dataset, and sends a push notification when a saved batch is flagged or when expiry is near.
+The daily push job (`scripts/daily-push.ts`, run by GitHub after new data is published) reads the `meds` documents and the official dataset, and sends a push notification when a saved batch is flagged or when expiry is near.
 
 ## 3. Sent to Gemini (Firebase AI Logic) when the device is online
 
@@ -49,6 +49,12 @@ When the device is offline and the phone supports on-device Gemini Nano, the sam
 Speech recognition in the browser (`src/lib/speech.ts`) is handled by the browser, not by our servers. The app asks for on-device recognition when the language pack is present. If not, the browser may send audio to its speech provider. Whether this happens depends on the browser and the language pack, and the app cannot control it.
 
 Medicine names are therefore **not** kept only on the device. They leave the phone during cloud reading, speech and explanation requests. They are not stored in our Firestore unless the user opts in to push, and then only the batch, company and expiry month are stored.
+
+**Free Gemini service:** Google says it uses what is sent to improve its products, that human reviewers may read it, and that personal or sensitive information should not be sent.
+
+### Sent to Sarvam (after consent, when online)
+
+Voice clips and, for reading back, the batch number go to Sarvam AI through our Cloudflare Worker, which stores nothing. Sarvam's policy (July 2026) gives a default of 30 days after last access for inputs and outputs, and uses content for training unless opted out; training is switched off for this account.
 
 ## 4. Sent to our hosting
 

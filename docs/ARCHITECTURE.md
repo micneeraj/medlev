@@ -6,7 +6,7 @@ Medlev checks medicines at home against official CDSCO "Not of Standard Quality"
 
 ```mermaid
 flowchart LR
-  subgraph Daily["GitHub Actions — daily cron (free)"]
+  subgraph Daily["Daily download on a PC in India, then GitHub Actions (free)"]
     A1[cdscoonline.gov.in<br/>NSQ / spurious portal] --> P[build_dataset.py<br/>fetch · parse · normalise · dedupe]
     A2[cdsco.gov.in<br/>monthly alert PDFs] --> P
     P --> V{validate.py<br/>count drop? missing fields?<br/>month backwards?}
@@ -35,13 +35,17 @@ flowchart LR
   FS --> R
 ```
 
-## 1. Data pipeline (`data/build_dataset.py`, `data/validate.py`, `.github/workflows/dataset.yml`)
+## 1. Data pipeline (`data/build_dataset.py`, `data/validate.py`, `ops/daily-refresh.mjs`, `.github/workflows/publish.yml`)
 
-- Runs **every day at 07:00 IST** on GitHub Actions (free). CDSCO publishes alerts about a month late at no fixed date, so a daily check gets new records out as soon as CDSCO does.
+- Runs **every day at 07:00** from Windows Task Scheduler on a PC (`ops/install-task.ps1`; a missed run starts as soon as possible), because CDSCO did not answer GitHub or Cloudflare. It pushes the data and GitHub Actions publishes it. `watchdog.yml` warns when the live date is more than 3 days old. CDSCO publishes alerts about a month late at no fixed date, so a daily check gets new records out as soon as CDSCO does.
 - Sources: the CDSCO public NSQ/spurious portal (structured rows) and the monthly alert PDFs (text used to cross-check rows; `pdfMatch`).
 - Normalise batch (`B.No: 45A-2` → `45A2`), company names, dedupe repeated listings (`listedTimes`), mark the 55 hand-verified records (`data/verified_records.csv`) as `verified`.
 - **Validation gate** (`validate.py`, unit-tested): no records, >10% drop in record count, >1% rows missing required fields, unknown type, malformed month, duplicate ids, or the latest month going backwards → **the new data is not published**; the last good version stays live and the reason is appended to `data/pipeline_log.json`.
-- On success: `public/data/nsq.json`, `meta.json` (with `latestMonth`, `lastChecked`, sizes) and a `data/CHANGELOG.md` entry listing every added record; then build + deploy to Firebase Hosting.
+- On success: `public/data/nsq.json`, `meta.json` (with `latestMonth`, `lastChecked`, sizes) and a `data/CHANGELOG.md` entry listing every added record; then GitHub Actions builds and deploys to Firebase Hosting.
+
+## Two-way voice (`worker/`, `src/lib/sarvam.ts`)
+
+After consent, a clip of at most 8 s goes to the `medlev-voice` Worker, which asks Sarvam (`saaras:v3`) for the words. On the confirm screen the Worker speaks the batch back (`bulbul:v4-flash`); it can speak only that sentence. The Worker checks the Origin and the Firebase App Check token, limits each address to 20 calls a minute and the whole app to 300 a day, and stores no audio or words. Built with `VITE_SARVAM_VOICE=1`; without it, or offline, the phone's own speech tools described below are used.
 
 ## 2. Hybrid AI router (`src/lib/ai.ts`)
 
@@ -138,9 +142,9 @@ Family: the owner creates `invites/{random code}`; the family member opens the l
 
 ## 8. Privacy design
 
-- Default: **nothing leaves the phone**. Cabinet and family numbers live in IndexedDB.
+- Saved data stays on the phone by default (voice and photos sent for reading are covered below). Cabinet and family numbers live in IndexedDB.
 - Push is **opt-in** with a clear consent text. Stored in Firestore only: push token, language, batch number, company name, expiry month. **No medicine names, person names, phone numbers or health information.** Turning it off deletes the documents.
 - Identity is an **anonymous Firebase Auth uid**. Firestore rules (`firestore.rules`) let each device read/write only its own docs, with field allow-lists and size limits; `sent/` is server-only; `reports/` is write-only.
-- Voice: in Hindi/English with browser recognition nothing is recorded; in the regional languages (or when browser recognition is unavailable) a clip of at most 8 s is sent once to Gemini for a transcript and never stored. Photos are never stored. AI calls send only the photo being read, or the official record + the user's question.
+- Voice online: asked for first, then sent to Sarvam through the Worker (see above). Without the Sarvam build: in Hindi/English with browser recognition nothing is recorded; in the regional languages (or when browser recognition is unavailable) a clip of at most 8 s is sent once to Gemini for a transcript. Medlev stores neither voice nor photos; the providers keep them under their own terms (Google's free service may keep and review them). AI calls send only the photo being read, or the official record + the user's question.
 - App Check (reCAPTCHA Enterprise) protects the Firebase AI Logic endpoint.
 - Everything runs on the free Spark plan: Hosting, Firestore, Auth, FCM; scheduled work on GitHub Actions (no Cloud Functions).
