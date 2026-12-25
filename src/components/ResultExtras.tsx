@@ -1,0 +1,224 @@
+import { useState } from "react";
+import { FileSearch, BookOpenText, CalendarPlus, CalendarCheck, ExternalLink, FileText, Flag, PackagePlus, Receipt, TriangleAlert, Check, Database, Smartphone } from "lucide-react";
+import { useApp, type CheckState } from "../state";
+import { Button, Collapse, cx, inputCls } from "./ui";
+import { Sheet } from "./Sheet";
+import { GREY_STEPS, OFFICIAL, type Lang } from "../content/messages";
+import { explain } from "../content/templates";
+import { monthLabel, dateLabel, officialLink } from "../lib/format";
+import { expiryStatus } from "../lib/expiry";
+import { downloadIcs, expiryIcs, expiryMonth } from "../lib/reminders";
+import { reportWrongResult, type WrongKind } from "../lib/cloud";
+import type { DatasetMeta } from "../lib/types";
+
+const L = {
+  checkedUpTo: { hi: "सरकारी डेटा इस महीने तक जाँचा गया", en: "Official data checked up to" },
+  lastUpdated: { hi: "डेटा आख़िरी बार बदला", en: "Dataset last updated" },
+  lastCheck: { hi: "CDSCO की आख़िरी सफल जाँच", en: "Last successful source check" },
+  source: { hi: "स्रोत", en: "Source" },
+  alertMonth: { hi: "CDSCO चेतावनी का महीना", en: "CDSCO alert month" },
+  recordId: { hi: "रिकॉर्ड ID", en: "Record ID" },
+  official: { hi: "सरकारी लिंक", en: "Official link" },
+  portal: { hi: "CDSCO NSQ पोर्टल", en: "CDSCO NSQ portal" },
+  pdf: { hi: "इस चेतावनी की मासिक CDSCO PDF", en: "Monthly CDSCO PDF for this alert" },
+  alertsPage: { hi: "CDSCO चेतावनी पेज", en: "CDSCO alerts page" },
+  noRecord: { hi: "इस बैच का कोई सरकारी रिकॉर्ड नहीं मिला। हमने यह सूची जाँची:", en: "No official record matched this batch. We checked this list:" },
+  verified: { hi: "हाथ से मिलाया गया", en: "Verified" },
+  meaning: { hi: "इसका मतलब क्या है", en: "What this means" },
+  meaningNote: { hi: "पहले से लिखा संदेश, सरकारी रिकॉर्ड से भरा गया · इसी फ़ोन पर, बिना इंटरनेट", en: "Pre-written message filled from the official record · on this device, works offline" },
+  nextSteps: { hi: "आगे क्या करें", en: "What to do next" },
+  saveOne: { hi: "एक बार दबाकर सहेजें", en: "Save with one tap" },
+  saved: { hi: "सहेज ली गई", en: "Saved" },
+  reportSusp: { hi: "शिकायत का संदेश बनाएँ", en: "Write a complaint" },
+  wrong: { hi: "गलत नतीजा? बताइए", en: "Report a wrong result" },
+  wrongTitle: { hi: "नतीजे में क्या गलत लगा?", en: "What looks wrong?" },
+  wrongNote: { hi: "सिर्फ़ नतीजे का रंग, बैच, कंपनी और रिकॉर्ड ID भेजे जाते हैं। आपका नाम, फ़ोन या कोई निजी जानकारी नहीं।", en: "Only the result colour, batch, company and record IDs are sent. No name, phone or personal details." },
+  notePh: { hi: "छोटी टिप्पणी (ज़रूरी नहीं, कोई निजी जानकारी न लिखें)", en: "Short note (optional, no personal details)" },
+  send: { hi: "भेजें", en: "Send" },
+  thanks: { hi: "धन्यवाद। हम इसकी जाँच करेंगे।", en: "Thank you. We will look into it." },
+  failed: { hi: "भेजा नहीं जा सका। इंटरनेट से जुड़कर फिर कोशिश कीजिए।", en: "Could not send. Connect to the internet and try again." },
+  calendar: { hi: "तारीख़ कैलेंडर में जोड़ें", en: "Add expiry to my calendar" },
+  calendarDone: { hi: "कैलेंडर फ़ाइल डाउनलोड हुई", en: "Calendar file downloaded" },
+  demo: { hi: "डेमो: असली सरकारी रिकॉर्ड", en: "Demo: a real official record" },
+};
+
+const KINDS: { k: WrongKind; t: Record<Lang, string> }[] = [
+  { k: "should-not-be-red", t: { hi: "मेरी दवा इस चेतावनी वाली नहीं है", en: "My medicine is not the one in this alert" } },
+  { k: "should-be-red", t: { hi: "यह बैच चेतावनी में है, पर ऐप ने नहीं पकड़ा", en: "This batch is on an alert, but the app missed it" } },
+  { k: "wrong-record", t: { hi: "दिखाया गया रिकॉर्ड गलत है", en: "The record shown is wrong" } },
+  { k: "photo-misread", t: { hi: "फ़ोटो गलत पढ़ी गई", en: "The photo was read wrongly" } },
+  { k: "other", t: { hi: "कुछ और", en: "Something else" } },
+];
+
+/** Three separate freshness facts: latest covered alert month, dataset last updated, last successful source check. */
+export function DataFreshness({ meta, className }: { meta?: DatasetMeta | null; className?: string }) {
+  const { lang } = useApp();
+  const row = "border-t border-line py-3";
+  const label = "text-[18px] leading-snug text-muted";
+  const value = "text-[20px] font-semibold text-ink";
+  return (
+    <div className={cx(className)} data-testid="data-upto">
+      <div className={row}>
+        <p className={label}>{L.checkedUpTo[lang]}</p>
+        <p className={value} data-testid="checked-up-to">{monthLabel(meta?.latestMonth, lang)}</p>
+      </div>
+      <div className={row}>
+        <p className={label}>{L.lastUpdated[lang]}</p>
+        <p className={value} data-testid="last-updated">{dateLabel(meta?.lastSynced, lang)}</p>
+      </div>
+      <div className={row}>
+        <p className={label}>{L.lastCheck[lang]}</p>
+        <p className={value} data-testid="last-check">{meta?.lastChecked ? dateLabel(meta.lastChecked, lang) : "—"}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Source of the answer, on every result: CDSCO alert month, official link, record ID, verified badge. */
+export function SourceBlock({ check }: { check: CheckState }) {
+  const { lang, dataset } = useApp();
+  const rs = check.result.records.slice(0, 3);
+  const link = "inline-flex min-h-12 items-center gap-2 rounded-full border-[1.5px] border-edge px-4 py-1 text-[19px] font-semibold text-ink hover:bg-sand";
+  return (
+    <Collapse title={L.source[lang]} testId="source-details">
+      {rs.length === 0 && (
+        <div data-testid="source-none">
+          <p className="text-[19px] leading-snug text-ink">{L.noRecord[lang]}</p>
+          <a href={OFFICIAL.portalUrl} target="_blank" rel="noreferrer" className={cx(link, "mt-3")}><ExternalLink size={18} /> {L.portal[lang]}</a>
+        </div>
+      )}
+      <ul>
+        {rs.map((r) => (
+          <li key={r.id} className="pb-4" data-testid="source-record">
+            <p className="text-[18px] text-muted">{L.alertMonth[lang]}: <b className="text-ink">{monthLabel(r.month, lang)}</b></p>
+            {r.status === "verified" && (
+              <p className="mt-1 flex items-center gap-1.5 text-[18px] font-semibold text-ink" data-testid="verified-badge"><FileSearch size={18} /> {L.verified[lang]}</p>
+            )}
+            <p className="text-[18px] text-muted">{L.recordId[lang]}: <span className="num font-semibold text-ink [overflow-wrap:anywhere]" data-testid="record-id">{r.id}</span></p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <a href={officialLink(r).url} target="_blank" rel="noreferrer" className={link} data-testid="official-link" data-kind={officialLink(r).kind}>{officialLink(r).kind === "pdf" ? <FileText size={18} /> : <ExternalLink size={18} />} {officialLink(r).kind === "pdf" ? L.pdf[lang] : L.alertsPage[lang]}</a>
+              <a href={r.sourceUrl} target="_blank" rel="noreferrer" className={link}><ExternalLink size={18} /> {L.portal[lang]}</a>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <DataFreshness meta={dataset?.meta} className="mt-2" />
+    </Collapse>
+  );
+}
+
+/** Pre-written Hindi/English explanation for the result. Offline, no AI. */
+export function WhatItMeans({ check }: { check: CheckState }) {
+  const { lang } = useApp();
+  const { input, result } = check;
+  const paras = explain(result, input, lang, { expired: !!input.expiry && expiryStatus(input.expiry) === "expired", uncertain: input.uncertain });
+  if (!paras.length) return null;
+  return (
+    <Collapse title={L.meaning[lang]} testId="meaning-details">
+      <div className="space-y-3" data-testid="template-explanation">
+        {paras.map((p, i) => <p key={i} className="text-[19px] leading-relaxed text-ink">{p}</p>)}
+      </div>
+      <p className="mt-3 flex items-start gap-2 text-[18px] leading-snug text-muted"><Smartphone size={17} className="mt-1 shrink-0" aria-hidden /> {L.meaningNote[lang]}</p>
+    </Collapse>
+  );
+}
+
+const STEP_ICON = { expiry: CalendarCheck, chemist: Receipt, save: PackagePlus, report: TriangleAlert };
+
+/** Next steps under GREY, so "no alert" never reads as "safe". */
+export function GreyNextSteps({ saved, onSave, onReport }: { saved: boolean; onSave: () => void; onReport: () => void }) {
+  const { lang } = useApp();
+  return (
+    <section className="border-t border-line py-6">
+      <h2 className="lead mb-2 text-ink">{L.nextSteps[lang]}</h2>
+      <ol data-testid="grey-steps">
+        {GREY_STEPS.map((st) => {
+          const Icon = STEP_ICON[st.key];
+          return (
+            <li key={st.key} className="flex gap-4 py-3">
+              <Icon size={28} strokeWidth={1.7} className="mt-1 shrink-0 text-muted" aria-hidden />
+              <div className="min-w-0 flex-1">
+                <p className="text-[20px] font-semibold leading-snug text-ink">{st.title[lang]}</p>
+                <p className="mt-0.5 text-[18px] leading-snug text-muted">{st.body[lang]}</p>
+                {st.key === "save" && (
+                  <Button variant="secondary" className="mt-3" icon={saved ? <Check size={20} /> : <PackagePlus size={20} />} onClick={() => !saved && onSave()} data-testid="grey-save">
+                    {saved ? L.saved[lang] : L.saveOne[lang]}
+                  </Button>
+                )}
+                {st.key === "report" && (
+                  <Button variant="secondary" className="mt-3" icon={<Flag size={20} />} onClick={onReport}>{L.reportSusp[lang]}</Button>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+/** Fallback for people who don't allow push: download an .ics reminder 5 days before expiry. */
+export function CalendarButton({ name, expiry, who, className }: { name: string; expiry?: string; who?: string; className?: string }) {
+  const { lang } = useApp();
+  const [done, setDone] = useState(false);
+  const month = expiryMonth(expiry);
+  if (!month) return null;
+  return (
+    <Button variant="secondary" full className={className} icon={done ? <Check size={20} /> : <CalendarPlus size={20} />} data-testid="ics-btn"
+      onClick={() => {
+        const title = lang === "hi" ? `दवा की तारीख़ ख़त्म होने वाली है: ${name}` : `Medicine expiring soon: ${name}`;
+        const desc = lang === "hi"
+          ? `${who ? who + " की " : ""}दवा ${name} की समाप्ति तिथि ${month} है। केमिस्ट से नई दवा के बारे में पूछिए। — मेडलेव`
+          : `${name}${who ? ` (${who})` : ""} expires ${month}. Ask your chemist about a fresh pack. — Medlev`;
+        const ics = expiryIcs({ title, description: desc, month, uid: `${month}-${name}`.replace(/[^A-Za-z0-9-]/g, "") });
+        if (ics) { downloadIcs(`medlev-expiry-${month}.ics`, ics); setDone(true); }
+      }}>
+      {done ? L.calendarDone[lang] : L.calendar[lang]}
+    </Button>
+  );
+}
+
+/** "Report a wrong result": stored in Firestore, no personal data. */
+export function WrongResultSheet({ open, onClose, check }: { open: boolean; onClose: () => void; check: CheckState }) {
+  const { lang, dataset } = useApp();
+  const [kind, setKind] = useState<WrongKind | null>(null);
+  const [note, setNote] = useState("");
+  const [state, setState] = useState<"idle" | "busy" | "ok" | "fail">("idle");
+  async function send() {
+    if (!kind) return;
+    setState("busy");
+    const ok = await reportWrongResult({
+      level: check.result.level, reason: check.result.reason, batch: check.input.batch, company: check.input.manufacturer,
+      recordIds: check.result.records.slice(0, 10).map((r) => r.id), kind, note, datasetVersion: dataset?.meta.version,
+    });
+    setState(ok ? "ok" : "fail");
+  }
+  return (
+    <Sheet open={open} onClose={onClose} title={L.wrongTitle[lang]}>
+      {state === "ok" ? (
+        <p className="rounded-2xl bg-sand p-4 text-[19px] font-semibold text-ink" data-testid="wrong-thanks">{L.thanks[lang]}</p>
+      ) : (
+        <>
+          <div className="space-y-2">
+            {KINDS.map(({ k, t }) => (
+              <button key={k} onClick={() => setKind(k)} className={cx("flex min-h-14 w-full items-center rounded-2xl border-[1.5px] px-4 py-2 text-left text-[19px] font-medium leading-snug", kind === k ? "border-ink bg-sand text-ink" : "border-line bg-surface text-ink")} data-testid="wrong-kind">
+                {t[lang]}
+              </button>
+            ))}
+          </div>
+          <input className={cx(inputCls, "mt-3")} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder={L.notePh[lang]} aria-label={L.notePh[lang]} />
+          <p className="mt-2 text-[18px] leading-snug text-muted">{L.wrongNote[lang]}</p>
+          {state === "fail" && <p className="mt-2 text-[18px] font-semibold text-ink">{L.failed[lang]}</p>}
+          <Button full className="mt-4" icon={<Flag size={20} />} disabled={!kind || state === "busy"} onClick={send} data-testid="wrong-send">{L.send[lang]}</Button>
+        </>
+      )}
+    </Sheet>
+  );
+}
+
+export function DemoBadge() {
+  const { lang } = useApp();
+  return <p className="mb-2 inline-block rounded-full border border-current px-3 text-[18px] font-semibold" data-testid="demo-badge">{L.demo[lang]}</p>;
+}
+
+export { L as RESULT_EXTRA_TEXT };

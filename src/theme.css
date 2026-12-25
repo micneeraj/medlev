@@ -1,0 +1,44 @@
+/* Medlev theme: warm paper, ink and one action blue.
+   Every colour in the app comes from this file. Red, amber and grey are used
+   for results only. Ochre, clay and olive are used in illustrations only. */
+
+:root {
+  --canvas: #F7F1E8;       /* warm cream paper */
+  --surface: #FFFCF6;      /* inputs, the one card */
+  --sand: #EDE5D7;         /* quiet fills: pressed and selected */
+  --ink: #1C1B1A;          /* 15.3:1 on canvas */
+  --stone: #4A4741;        /* secondary text, outlines: 8.3:1 */
+  --line: #E1DCD3;         /* hairlines */
+  --edge: #B4AB9C;         /* outline pill border */
+
+  --cta: #2A72DE;          /* the one blue button: white text 4.6:1 */
+  --cta-deep: #1F5CB8;
+
+  /* Illustration accents (never on buttons) */
+  --ochre: #BC924C;
+  --clay: #6B443D;
+  --olive: #5C6F5D;
+  --espresso: #39221E;
+
+  /* RESULT colours: results only. "field" fills the first result screen. */
+  --result-red: #8C2618;        /* white text 8.9:1 */
+  --result-red-text: #8C2618;
+  --result-red-soft: #F5E0D9;
+  --result-red-line: #C98E80;
+  --result-amber: #EAA83E;      /* ink text 8.6:1 */
+  --result-amber-text: #6E4200;
+  --result-amber-soft: #FAEAC6;
+  --result-amber-line: #C9902F;
+  --result-grey: #4C5763;       /* white text 7.4:1 */
+  --result-grey-text: #3F4852;
+  --result-grey-soft: #E4E5E4;
+  --result-grey-line: #9AA1A8;
+
+  --shadow-sheet: 0 -8px 40px rgba(57, 34, 30, .16);
+  --shadow-rest: 0 1px 2px rgba(57, 34, 30, .05), 0 10px 30px rgba(57, 34, 30, .09);
+  --frame: #2A221E;             /* desktop phone frame */
+  --desk-bg: #E9E0D1;
+
+  --ease: cubic-bezier(.3, .6, .2, 1);
+  --dur: 240ms;
+}

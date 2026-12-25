@@ -1,0 +1,212 @@
+{
+  "generatedAt": "2026-12-25",
+  "datasetVersion": "8a05ed4a70c57636",
+  "records": 4488,
+  "latestMonth": "2026-10",
+  "verified": 55,
+  "tests": {
+    "passed": 534,
+    "total": 534
+  },
+  "matching": {
+    "cases": 728,
+    "real": 106,
+    "generated": 622,
+    "verifiedRecords": 55,
+    "accuracy": 1,
+    "falseRedRate": 0,
+    "falseRed": 0,
+    "notRed": 489,
+    "falseGreyRate": 0,
+    "falseGrey": 0,
+    "shouldFlag": 619,
+    "confusion": {
+      "RED": {
+        "RED": 239,
+        "AMBER": 0,
+        "GREY": 0,
+        "UNREADABLE": 0
+      },
+      "AMBER": {
+        "RED": 0,
+        "AMBER": 325,
+        "GREY": 0,
+        "UNREADABLE": 0
+      },
+      "GREY": {
+        "RED": 0,
+        "AMBER": 0,
+        "GREY": 109,
+        "UNREADABLE": 0
+      },
+      "UNREADABLE": {
+        "RED": 0,
+        "AMBER": 0,
+        "GREY": 0,
+        "UNREADABLE": 55
+      }
+    },
+    "msPerCheck": 11.29,
+    "groups": [
+      {
+        "group": "same company, different medicine (Dolo case)",
+        "origin": "real",
+        "cases": 54,
+        "accuracy": 1
+      },
+      {
+        "group": "exact batch + company as listed",
+        "origin": "real",
+        "cases": 53,
+        "accuracy": 1
+      },
+      {
+        "group": "format variant (B.No., spaces, hyphens, lowercase) + company",
+        "origin": "generated",
+        "cases": 53,
+        "accuracy": 1
+      },
+      {
+        "group": "misspelt medicine + company spelling variant",
+        "origin": "generated",
+        "cases": 53,
+        "accuracy": 1
+      },
+      {
+        "group": "exact batch, no company given",
+        "origin": "generated",
+        "cases": 53,
+        "accuracy": 1
+      },
+      {
+        "group": "same batch number, different company",
+        "origin": "generated",
+        "cases": 53,
+        "accuracy": 1
+      },
+      {
+        "group": "same company + same medicine, other batch",
+        "origin": "generated",
+        "cases": 53,
+        "accuracy": 1
+      },
+      {
+        "group": "wrong expiry extraction (expiry never changes the colour)",
+        "origin": "generated",
+        "cases": 53,
+        "accuracy": 1
+      },
+      {
+        "group": "similar batch: OCR look-alike (0/O, 1/I, 5/S)",
+        "origin": "generated",
+        "cases": 47,
+        "accuracy": 1
+      },
+      {
+        "group": "similar batch: one character off, same medicine",
+        "origin": "generated",
+        "cases": 47,
+        "accuracy": 1
+      },
+      {
+        "group": "incomplete batch (last 2 characters missing)",
+        "origin": "generated",
+        "cases": 47,
+        "accuracy": 1
+      },
+      {
+        "group": "photo / voice too uncertain",
+        "origin": "generated",
+        "cases": 55,
+        "accuracy": 1
+      },
+      {
+        "group": "negative: unlisted batch, unrelated company",
+        "origin": "generated",
+        "cases": 55,
+        "accuracy": 1
+      },
+      {
+        "group": "exact batch + medicine, record names no company (spurious)",
+        "origin": "real",
+        "cases": 2,
+        "accuracy": 1
+      },
+      {
+        "group": "same batch number at two listed companies: right company",
+        "origin": "real",
+        "cases": 25,
+        "accuracy": 1
+      },
+      {
+        "group": "same batch number at two listed companies: unknown third company",
+        "origin": "real",
+        "cases": 25,
+        "accuracy": 1
+      }
+    ]
+  },
+  "speech": {
+    "dictionary": 2859,
+    "perLanguage": [
+      {
+        "lang": "hi/en",
+        "label": "Hindi + English",
+        "cases": 60,
+        "top1": 0.9833333333333333,
+        "top3": 1,
+        "generated": false
+      },
+      {
+        "lang": "pa",
+        "label": "Punjabi",
+        "cases": 24,
+        "top1": 1,
+        "top3": 1,
+        "generated": true
+      },
+      {
+        "lang": "gu",
+        "label": "Gujarati",
+        "cases": 24,
+        "top1": 1,
+        "top3": 1,
+        "generated": true
+      },
+      {
+        "lang": "mr",
+        "label": "Marathi",
+        "cases": 24,
+        "top1": 1,
+        "top3": 1,
+        "generated": true
+      },
+      {
+        "lang": "kn",
+        "label": "Kannada",
+        "cases": 24,
+        "top1": 1,
+        "top3": 1,
+        "generated": true
+      },
+      {
+        "lang": "ta",
+        "label": "Tamil",
+        "cases": 24,
+        "top1": 1,
+        "top3": 1,
+        "generated": true
+      }
+    ],
+    "cases": 60,
+    "top1": 0.9833333333333333,
+    "top3": 1
+  },
+  "photo": {
+    "images": 0,
+    "fields": null,
+    "refused": null,
+    "caught": null,
+    "note": "No labelled strip photos in data/eval_images yet, so real-photo accuracy is not yet measured."
+  }
+}

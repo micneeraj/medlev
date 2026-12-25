@@ -1,0 +1,58 @@
+{
+  "pa": {
+    "strings": 579,
+    "translated": 579,
+    "safety": 139,
+    "safetyTranslated": 139,
+    "flagged": [],
+    "retranslated": 13,
+    "missing": 0,
+    "clips": 0,
+    "available": true
+  },
+  "gu": {
+    "strings": 579,
+    "translated": 579,
+    "safety": 139,
+    "safetyTranslated": 139,
+    "flagged": [],
+    "retranslated": 0,
+    "missing": 0,
+    "clips": 0,
+    "available": true
+  },
+  "mr": {
+    "strings": 579,
+    "translated": 579,
+    "safety": 139,
+    "safetyTranslated": 139,
+    "flagged": [],
+    "retranslated": 0,
+    "missing": 0,
+    "clips": 0,
+    "available": true
+  },
+  "kn": {
+    "strings": 579,
+    "translated": 579,
+    "safety": 139,
+    "safetyTranslated": 139,
+    "flagged": [],
+    "retranslated": 0,
+    "missing": 0,
+    "clips": 0,
+    "available": true
+  },
+  "ta": {
+    "strings": 579,
+    "translated": 579,
+    "safety": 139,
+    "safetyTranslated": 139,
+    "flagged": [],
+    "retranslated": 0,
+    "missing": 0,
+    "clips": 0,
+    "available": true
+  },
+  "note": "CACHE_ONLY run"
+}
