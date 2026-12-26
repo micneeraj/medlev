@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { useEffect, useState, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from "react";
-import { AlertOctagon, AlertTriangle, Camera, ChevronDown, ChevronRight, Cloud, ImageUp, Info, Keyboard, RotateCcw, ScanSearch, FileSearch, Smartphone } from "lucide-react";
+import { AlertOctagon, AlertTriangle, Camera, ChevronDown, ChevronRight, Cloud, ImageUp, Mic, Info, Keyboard, RotateCcw, ScanSearch, FileSearch, Smartphone } from "lucide-react";
 import { useApp } from "../state";
 import { TopBar } from "./TopBar";
 import { DISCLAIMER, ERRORS, RECOVERY_LABEL } from "../content/messages";
@@ -224,7 +224,7 @@ export function Collapse({ title, children, testId, summaryTestId }: { title: st
 export function ErrorCard({ k, on, testId }: { k: ErrorKey; on: Partial<Record<Recovery, () => void>>; testId?: string }) {
   const { lang } = useApp();
   const actions = RECOVERY[k].filter((a) => on[a]);
-  const ICON: Record<Recovery, ReactNode> = { retry: <RotateCcw size={20} />, type: <Keyboard size={20} />, closer: <Camera size={20} />, gallery: <ImageUp size={20} /> };
+  const ICON: Record<Recovery, ReactNode> = { retry: <RotateCcw size={20} />, type: <Keyboard size={20} />, closer: <Camera size={20} />, gallery: <ImageUp size={20} />, speak: <Mic size={20} /> };
   return (
     <div className="border-y border-line py-4" role="alert" data-testid={testId ?? "error-card"} data-error={k}>
       <p className="flex items-start gap-2.5 text-[19px] font-medium leading-snug text-ink">

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { RECOVERY_LABEL } from "../content/messages";
+import { lookAlikes } from "../lib/match";
 import { motion } from "framer-motion";
-import { AlertTriangle, Camera, CheckCircle2, Grid3x3, ImagePlus, ImageUp, Lightbulb, RotateCcw, ScanLine } from "lucide-react";
+import { AlertTriangle, Camera, CheckCircle2, Grid3x3, ImagePlus, ImageUp, Lightbulb, RotateCcw, ScanLine, Keyboard, Mic, X } from "lucide-react";
 import { useApp } from "../state";
 import { Button, Card, ErrorCard, Page, SourceChip, Spinner, inputCls, cx } from "../components/ui";
-import { CloserPhotoNeeded, readStrip, traceStart, traceTake, type AiStep } from "../lib/ai";
+import { CloserPhotoNeeded, readStrip, warmUp, traceStart, traceTake, type AiStep } from "../lib/ai";
 import { expiryAsk, expiryForCheck, fieldConfidence, mergeLabels, needsCheck, photoUnreadable, type LabelKey, type LabelReading } from "../lib/label";
 import { hasVoiceConsent, pickLine, PHOTO_UNCLEAR } from "../components/VoiceConsent";
 import { readBack, sarvamOn, stopReadback } from "../lib/sarvam";
@@ -55,6 +57,13 @@ export default function Photo() {
   const camRef = useRef<HTMLInputElement>(null);
   const galRef = useRef<HTMLInputElement>(null);
   const [previews, setPreviews] = useState<string[]>([]);
+  // Each photo read gets a number; cancelling or starting again makes older answers be ignored.
+  const readNo = useRef(0);
+  // Get the security check ready while the person is aiming the camera.
+  useEffect(() => {
+    if (navigator.onLine) warmUp();
+    return () => { readNo.current++; };
+  }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [errKey, setErrKey] = useState<ErrorKey>("photoUnreadable");
@@ -93,11 +102,13 @@ export default function Photo() {
     setCloser(false);
     setExpiryOk(false);
     traceStart();
+    const mine = ++readNo.current;
     try {
       const r = await Promise.race([
         readStrip(f),
         new Promise<never>((_, rej) => setTimeout(() => rej(new Error("timeout")), 90000)),
       ]);
+      if (mine !== readNo.current) return;
       const merged = mergeLabels(reading, r.value)!;
       setReading(merged);
       setSources((s) => [...s, r.source]);
@@ -112,14 +123,22 @@ export default function Photo() {
       }));
       setEdited({});
     } catch (e) {
+      if (mine !== readNo.current) return;
       if (e instanceof CloserPhotoNeeded) {
         setCloser(true);
         setPreviews((p) => p.slice(0, -1));
       } else { setErrKey(photoErrorKey(e)); setError(true); }
       say("error");
     } finally {
-      setBusy(false);
+      if (mine === readNo.current) setBusy(false);
     }
+  }
+
+  /** Stop waiting: the answer, if it still comes, is ignored. */
+  function cancelRead() {
+    readNo.current++;
+    setBusy(false);
+    setPreviews((p) => p.slice(0, -1));
   }
 
   function retake() {
@@ -169,15 +188,19 @@ export default function Photo() {
       )}
 
       {busy && (
-        <div>
+        <div className="text-center" data-testid="reading">
           <Spinner label={t("readingPhoto")} />
-          {!online ? (
-            <p className="-mt-4 text-center text-[19px] font-semibold text-ink" data-testid="device-progress">
-              {lang === "hi" ? "इसी फ़ोन पर पढ़ रहा हूँ…" : "Reading on this device…"} <span className="num">{secs}s</span>
-            </p>
-          ) : (
-            <p className="-mt-4 text-center text-[18px] text-muted"><span className="num">{secs}s</span></p>
+          {!online && <p className="-mt-4 text-[19px] font-semibold text-ink" data-testid="device-progress">{lang === "hi" ? "इसी फ़ोन पर पढ़ रहा हूँ…" : "Reading on this device…"}</p>}
+          {secs >= 10 && (
+            <div className="mt-2" data-testid="reading-slow">
+              <p className="text-[19px] leading-snug text-ink">{t("photoSlow")}</p>
+              <div className="mt-3 grid gap-3">
+                <Button variant="secondary" icon={<Keyboard size={20} />} onClick={() => { cancelRead(); go({ name: "type", prefill: { name: form.name } }); }}>{RECOVERY_LABEL.type[lang]}</Button>
+                <Button variant="secondary" icon={<Mic size={20} />} onClick={() => { cancelRead(); go({ name: "voice", batchFor: form.name }); }}>{RECOVERY_LABEL.speak[lang]}</Button>
+              </div>
+            </div>
           )}
+          <Button variant="ghost" icon={<X size={20} />} onClick={cancelRead} data-testid="cancel-read">{CANCEL[lang]}</Button>
         </div>
       )}
 
@@ -186,7 +209,7 @@ export default function Photo() {
       )}
 
       {error && !busy && (
-        <div className="mt-4">{errKey === "photoUnreadable" && <p className="mb-2 text-[20px] font-semibold leading-snug text-ink" data-testid="ask-nearby">{pickLine(PHOTO_UNCLEAR, speechLang)}</p>}<ErrorCard k={errKey} on={{ retry: () => galRef.current?.click(), closer: () => camRef.current?.click(), type: () => go({ name: "type", prefill: { name: form.name } }) }} /></div>
+        <div className="mt-4">{errKey === "photoUnreadable" && <p className="mb-2 text-[20px] font-semibold leading-snug text-ink" data-testid="ask-nearby">{pickLine(PHOTO_UNCLEAR, speechLang)}</p>}<ErrorCard k={errKey} on={{ speak: () => go({ name: "voice", batchFor: form.name }), retry: () => galRef.current?.click(), closer: () => camRef.current?.click(), type: () => go({ name: "type", prefill: { name: form.name } }) }} /></div>
       )}
 
       {/* Confirm screen: nothing is checked until the user taps Confirm. */}
@@ -231,7 +254,9 @@ export default function Photo() {
             const f = reading?.[k] ?? {};
             const ask = k === "expiry" && expAsk;
             const spokenBatchCheck = !!spoken && k === "batch" && !edited.batch;
-            const warn = ask || spokenBatchCheck || (!spoken && !edited[k] && !(k === "expiry" && expiryOk) && (needsCheck(f) || !form[k]));
+            // Look-alike characters: always ask for them to be checked, however the batch was read.
+            const confusable = k === "batch" && !edited.batch ? lookAlikes(form.batch) : [];
+            const warn = ask || spokenBatchCheck || confusable.length > 0 || (!spoken && !edited[k] && !(k === "expiry" && expiryOk) && (needsCheck(f) || !form[k]));
             const big = k === "batch" || k === "expiry";
             return (
               <div key={k} className={cx("border-t py-4", warn ? "border-t-[3px] border-ink" : "border-line")} data-testid={`field-${k}`} data-uncertain={warn ? "1" : "0"}>
@@ -259,9 +284,9 @@ export default function Photo() {
                     {SOURCE[lang]}: <span className="font-medium text-ink">{f.source ? `“${f.source}”` : NOT_FOUND[lang]}</span>
                   </p>
                 )}
-                {spokenBatchCheck && spoken.ambiguous.length > 0 && (
+                {confusable.length > 0 && (
                   <p className="mt-1 text-[19px] font-semibold leading-snug text-ink" data-testid="batch-ambiguous">
-                    {CHECK_CHARS[lang]}: <span className="num">{spoken.ambiguous.map((a) => a.char).join(" ")}</span>
+                    {CHECK_CHARS[lang]}: <span className="num">{confusable.join(" ")}</span>
                   </p>
                 )}
                 {warn && <p className="mt-1 text-[19px] font-semibold leading-snug text-ink" data-testid={ask ? "expiry-check" : undefined}>{ask ? EXPIRY_CHECK[lang] : spokenBatchCheck ? CHECK_ON_STRIP[lang] : big && f.value ? PLEASE_CONFIRM[lang] : CHECK_ON_STRIP[lang]}</p>}

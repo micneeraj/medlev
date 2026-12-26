@@ -42,6 +42,7 @@ export interface DatasetMeta {
   lastSynced: string;
   /** Date of the last successful source check: moves only when every source fetch and month succeeded. */
   lastChecked?: string;
+  lastCheckedAt?: string;
   /** Date of the most recent check attempt, successful or not. */
   lastCheckAttempted?: string;
   /** Size of nsq.json, raw and gzip-compressed (what is actually downloaded). */

@@ -1,0 +1,93 @@
+{
+ "clean.jpg": {
+  "name": "Telmisartan Tablets IP 40 mg",
+  "maker": "Swiss Garnier Life Sciences",
+  "batch": "251TTF014",
+  "expiry": "12/2027",
+  "unreadable": false
+ },
+ "dash.jpg": {
+  "name": "Pregabalin Capsules IP 300 mg",
+  "maker": "Signature Phytochemical Industries",
+  "batch": "531-761",
+  "expiry": "01/2029",
+  "unreadable": false
+ },
+ "small.jpg": {
+  "name": "Montelukast and Levocetirizine Tablets",
+  "maker": "Hygeia Pharmaceuticals",
+  "batch": "DML 062",
+  "expiry": "11/2027",
+  "unreadable": false
+ },
+ "sideways.jpg": {
+  "name": "Paracetamol Tablets IP 650 mg",
+  "maker": "Micro Labs Limited",
+  "batch": "B0I8S5O1",
+  "expiry": "03/2028",
+  "unreadable": false
+ },
+ "tilt.jpg": {
+  "name": "Pantoprazole Gastro-resistant Tablets 40 mg",
+  "maker": "Alkem Laboratories Ltd",
+  "batch": "O0BB815S",
+  "expiry": "07/2027",
+  "unreadable": false
+ },
+ "tilt-steep.jpg": {
+  "name": "Metformin Tablets IP 500 mg",
+  "maker": "USV Private Limited",
+  "batch": "IL11O82",
+  "expiry": "09/2027",
+  "unreadable": false
+ },
+ "blur.jpg": {
+  "name": "Amlodipine Tablets IP 5 mg",
+  "maker": "Cipla Ltd",
+  "batch": "S5G2ZB8",
+  "expiry": "05/2028",
+  "unreadable": false
+ },
+ "glare.jpg": {
+  "name": "Atorvastatin Tablets IP 10 mg",
+  "maker": "Zydus Healthcare Ltd",
+  "batch": "ZX8B30Q",
+  "expiry": "02/2028",
+  "unreadable": false
+ },
+ "glare-tilt.jpg": {
+  "name": "Azithromycin Tablets IP 500 mg",
+  "maker": "Alembic Pharmaceuticals",
+  "batch": "AGT1100",
+  "expiry": "03/2028",
+  "unreadable": false
+ },
+ "dim.jpg": {
+  "name": "Aceclofenac and Paracetamol Tablets",
+  "maker": "Aristo Pharmaceuticals",
+  "batch": "ICHT6126",
+  "expiry": "08/2027",
+  "unreadable": false
+ },
+ "small-blur.jpg": {
+  "name": "Cetirizine Tablets IP 10 mg",
+  "maker": "Dr. Reddy's Laboratories",
+  "batch": "4032409",
+  "expiry": "10/2027",
+  "unreadable": false
+ },
+ "heavy-blur.jpg": {
+  "name": "Ranitidine Tablets IP 150 mg",
+  "maker": "J.B. Chemicals",
+  "batch": "KLM4471",
+  "expiry": "04/2028",
+  "unreadable": true
+ },
+ "glare-over-batch.jpg": {
+  "name": "Losartan Tablets IP 50 mg",
+  "maker": "Torrent Pharmaceuticals",
+  "batch": "QP7782X",
+  "expiry": "06/2028",
+  "unreadable": true
+ }
+}

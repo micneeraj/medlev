@@ -117,7 +117,7 @@ export default function Settings() {
       <p className="flex items-start gap-2.5 pb-6 text-[18px] leading-snug text-muted"><HardDriveDownload size={19} className="mt-1 shrink-0" aria-hidden /> {lang === "hi" ? "सूचना नहीं चाहिए? हर दवा पर 'कैलेंडर में जोड़ें' भी है।" : "Prefer no notifications? Every medicine also has 'Add expiry to my calendar'."}</p>
 
       <nav>
-        {([["how", Cpu, lang === "hi" ? "यह कैसे काम करता है" : "How it works"], ["transparency", ScrollText, lang === "hi" ? "पारदर्शिता: आँकड़े और सीमाएँ" : "Transparency: numbers and limits"], ["why", Sparkles, lang === "hi" ? "मेडलेव क्यों" : "Why Medlev"]] as const).map(([k, Icon, label]) => (
+        {([["how", Cpu, lang === "hi" ? "यह कैसे काम करता है" : "How it works"], ["transparency", ScrollText, lang === "hi" ? "मेडलेव कैसे जाँचता है" : "How Medlev checks"], ["why", Sparkles, lang === "hi" ? "मेडलेव क्यों" : "Why Medlev"]] as const).map(([k, Icon, label]) => (
           <LinkRow key={k} icon={<Icon size={23} />} onClick={() => go({ name: k })}>{label}</LinkRow>
         ))}
         {([["privacy", Lock], ["about", Info]] as const).map(([k, Icon]) => (

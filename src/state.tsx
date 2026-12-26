@@ -13,7 +13,7 @@ import type { SpokenBatch } from "./lib/spokenBatch";
 
 export type Screen =
   | { name: "home" }
-  | { name: "voice" }
+  | { name: "voice"; batchFor?: string }
   | { name: "photo"; prefill?: Partial<CheckInput> & { spoken?: SpokenBatch } }
   | { name: "type"; prefill?: Partial<CheckInput> }
   | { name: "result" }
@@ -26,6 +26,7 @@ export type Screen =
   | { name: "how" }
   | { name: "why" }
   | { name: "transparency" }
+  | { name: "method" }
   | { name: "invite"; code: string };
 
 export interface CheckInput extends StripReading {

@@ -14,7 +14,7 @@ import Family from "./screens/Family";
 import Settings from "./screens/Settings";
 import { About, Privacy } from "./screens/Info";
 import Report from "./screens/Report";
-import { FirstRun, How, Invite, Transparency, Why } from "./screens/Pages";
+import { FirstRun, How, Invite, TestMethod, Transparency, Why } from "./screens/Pages";
 import { Welcome } from "./components/Welcome";
 import { WELCOME_KEY } from "./lib/profile";
 import { TranslationLayer } from "./components/Language";
@@ -104,6 +104,7 @@ function CurrentScreen() {
     case "how": return <How key="how" />;
     case "why": return <Why key="why" />;
     case "transparency": return <Transparency key="transparency" />;
+    case "method": return <TestMethod key="method" />;
     case "invite": return <Invite key="invite" />;
     default: return <Home key="home" />;
   }

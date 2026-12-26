@@ -51,7 +51,10 @@ export default function Voice() {
   const [offlineVoice, setOfflineVoice] = useState(false);
   const clipRec = useRef<Recording | null>(null);
   const runCheck = useRunCheck();
-  const [step, setStep] = useState<Step>("listen");
+  // Reached from a slow or unavailable photo read: ask only for the batch number.
+  const { screen } = useApp();
+  const batchFor = screen.name === "voice" ? screen.batchFor : undefined;
+  const [step, setStep] = useState<Step>(batchFor === undefined ? "listen" : "batch");
   const [listening, setListening] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [options, setOptions] = useState<string[]>([]);
@@ -59,7 +62,7 @@ export default function Voice() {
   const [steps, setSteps] = useState<AiStep[]>([]);
   const [notUnderstood, setNotUnderstood] = useState(false);
   const [errKey, setErrKey] = useState<ErrorKey | null>(null);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(batchFor ?? "");
   const [batch, setBatch] = useState("");
   const [batchListening, setBatchListening] = useState(false);
   const [batchHolding, setBatchHolding] = useState(false);
@@ -196,7 +199,8 @@ export default function Voice() {
     // Listen only after the welcome clip has really finished (plus a short gap).
     alive.current = true;
     const tok = ++autoTok.current;
-    if (speechSupported && consent) void listenAfter(afterSpeech(), () => void startListening(), () => alive.current && tok === autoTok.current);
+    if (speechSupported && consent && batchFor !== undefined) batchCtl.current?.promptThenListen(say(VOICE.askBatch.clip));
+    else if (speechSupported && consent) void listenAfter(afterSpeech(), () => void startListening(), () => alive.current && tok === autoTok.current);
     return () => { alive.current = false; rec.current?.stop(); clipRec.current?.cancel(); batchCtl.current?.cancelPending(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [consent]);
@@ -421,7 +425,7 @@ export default function Voice() {
 
         {step === "batch" && (
           <motion.div key="batch" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-            <div className="flex items-center gap-3 border-y border-line py-4">
+            <div className={cx("flex items-center gap-3 border-y border-line py-4", !name && "hidden")}>
               <span className="min-w-0 flex-1">
                 <span className="block text-[18px] text-muted">{t("understood")}</span>
                 <span className="block text-[26px] font-bold leading-tight [overflow-wrap:anywhere]">{name}</span>
