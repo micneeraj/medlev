@@ -255,6 +255,7 @@ export function TestMethod() {
         <Stat label={hi ? "गलत लाल दर" : "False-RED rate"} value={pct(EM.falseRedRate)} sub={`${EM.falseRed} / ${EM.notRed}`} />
         <Stat label={hi ? "गलत धूसर दर" : "False-GREY rate"} value={pct(EM.falseGreyRate)} sub={`${EM.falseGrey} / ${EM.shouldFlag}`} />
       </div>
+      <p className="mb-3 text-[18px] leading-snug text-muted">{hi ? `कुछ केस दोनों जाँचों में गिने जाते हैं, इसलिए दोनों का जोड़ ${EM.cases} से ज़्यादा होता है।` : `Some cases count in both checks, so the two totals add up to more than ${EM.cases}.`}</p>
       <div className="overflow-x-auto border-t border-line">
         <table className="w-full text-center text-[18px]" data-testid="confusion-table">
           <caption className="pt-3 text-left text-[18px] text-muted">{hi ? "पंक्ति = अपेक्षित, कॉलम = ऐप ने दिखाया" : "Rows = expected, columns = what the app showed"}</caption>
@@ -271,20 +272,28 @@ export function TestMethod() {
       </div>
       <p className="mt-2 text-[18px] leading-snug text-muted">{hi ? `${EM.cases} केस: ${EM.real} असली (सरकारी रिकॉर्ड, असली Dolo पत्ता), ${EM.generated} असली रिकॉर्ड से बनाए गए। पूरा तरीका: docs/EVAL.md` : `${EM.cases} cases: ${EM.real} real (official records, the real Dolo strip), ${EM.generated} generated from real records. Full method: docs/EVAL.md`}</p>
 
-      <h3 className="lead mb-2 mt-8">{hi ? "आवाज़ से नाम पहचानना" : "Voice: medicine name"}</h3>
-      <div className="overflow-x-auto border-t border-line">
-        <table className="w-full text-left text-[18px]" data-testid="speech-table">
-          <thead><tr className="text-[18px] text-muted"><th className="py-2 pr-2">{hi ? "भाषा" : "Language"}</th><th className="p-2">Top-1</th><th className="p-2">Top-3</th><th className="p-2">{hi ? "केस" : "Cases"}</th></tr></thead>
-          <tbody>
-            {ES.perLanguage.map((s) => (
-              <tr key={s.lang} className="border-t border-line/60">
-                <td className="py-2 pr-2 font-semibold">{s.label}{s.generated && <span className="block text-[18px] font-normal text-muted">{hi ? "बनाए गए" : "generated"}</span>}</td>
-                <td className="num p-2">{pct(s.top1)}</td><td className="num p-2 font-bold">{pct(s.top3)}</td><td className="num p-2">{s.cases}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {([
+        ["speech-table", hi ? "लिखे हुए शब्दों से दवा का नाम मिलाना (हिन्दी/अंग्रेज़ी)" : "Medicine name matching from text (Hindi/English)", ES.perLanguage.filter((s) => !s.generated)],
+        ["speech-table-regional", hi ? "लिखे हुए शब्दों से दवा का नाम मिलाना (5 अन्य भाषाएँ)" : "Medicine name matching from text (5 other languages)", ES.perLanguage.filter((s) => s.generated)],
+      ] as const).map(([id, title, rows]) => (
+        <div key={id}>
+          <h3 className="lead mb-2 mt-8">{title}</h3>
+          <div className="overflow-x-auto border-t border-line">
+            <table className="w-full text-left text-[18px]" data-testid={id}>
+              <thead><tr className="text-[18px] text-muted"><th className="py-2 pr-2">{hi ? "भाषा" : "Language"}</th><th className="p-2">Top-1</th><th className="p-2">Top-3</th><th className="p-2">{hi ? "केस" : "Cases"}</th></tr></thead>
+              <tbody>
+                {rows.map((s) => (
+                  <tr key={s.lang} className="border-t border-line/60">
+                    <td className="py-2 pr-2 font-semibold">{s.label}{s.generated && <span className="block text-[18px] font-normal text-muted">{hi ? "बनाए गए" : "generated"}</span>}</td>
+                    <td className="num p-2">{pct(s.top1)}</td><td className="num p-2 font-bold">{pct(s.top3)}</td><td className="num p-2">{s.cases}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ))}
+      <p className="mt-2 text-[18px] leading-snug text-muted">{hi ? "लिखे हुए शब्दों पर परखा गया, असली लोगों की बोली पर नहीं।" : "Tested on written text, not on real people speaking."}</p>
 
       <h3 className="lead mb-2 mt-8">{hi ? "फ़ोटो पढ़ना" : "Photo reading"}</h3>
       <div className="border-t border-line pt-3 text-[19px] leading-snug" data-testid="photo-eval">
@@ -295,7 +304,10 @@ export function TestMethod() {
             <li className="flex justify-between"><span>{hi ? "चेतावनी वाले बैच, बिना सुधार पकड़े" : "Flagged batches caught, no correction"}</span><b className="num">{EP.caught ? `${EP.caught.ok}/${EP.caught.of}` : "—"}</b></li>
           </ul>
         ) : (
-          <p>{hi ? "अभी असली पत्तों की लेबल वाली तस्वीरें नहीं हैं, इसलिए फ़ोटो की सटीकता मापी नहीं गई।" : "No labelled real strip photos yet, so photo accuracy has not been measured."}</p>
+          <>
+            <p>{hi ? "पत्तों की 13 बनाई हुई तस्वीरें: 9 सही पढ़ी गईं, 2 ग़लत पढ़ी गईं, 2 पढ़ी नहीं जा सकती थीं और सही तरह से अंदाज़ा नहीं लगाया गया।" : "13 made-up strip pictures: 9 read correctly, 2 misread, 2 unreadable and correctly not guessed."}</p>
+            <p className="mt-2 font-semibold">{hi ? "बैच नंबर हमेशा पत्ते से देखकर पक्का कीजिए।" : "Always confirm the batch number from the strip."}</p>
+          </>
         )}
       </div>
 
