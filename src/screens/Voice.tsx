@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { VoiceConsent, giveVoiceConsent, hasVoiceConsent, pickLine, NAME_UNCLEAR } from "../components/VoiceConsent";
+import { VoiceConsent, giveVoiceConsent, hasVoiceConsent } from "../components/VoiceConsent";
 import { sarvamOn, sarvamTranscribe } from "../lib/sarvam";
 import { AnimatePresence, motion } from "framer-motion";
 import { Camera, ChevronRight, Grid3x3, Keyboard, Mic, Pill, RotateCcw, Search } from "lucide-react";
@@ -12,11 +12,12 @@ import { record, recordingSupported, type Recording } from "../lib/recorder";
 import { transliterateName } from "../lib/indic";
 import { isRegional, type AppLang } from "../lib/i18n";
 import { candidatesFromSpeech, transcribeAudio, traceStart, traceTake, type AiStep } from "../lib/ai";
-import { transliterate } from "../lib/normalize";
 import { matchSpoken, matchSpokenRegional, toDevanagari } from "../lib/phonetic";
 import { extractRegionalBatch } from "../lib/spokenNumber";
 import { getDictionary } from "../lib/dictionary";
 import { VOICE } from "../content/messages";
+import { GuideLine } from "../components/GuideLine";
+import { isNoneOfThese, missedBatch } from "../lib/guide";
 import { speechErrorKey, type ErrorKey } from "../lib/errors";
 import { useRunCheck } from "../useCheck";
 import { extractSpokenBatch, medicinePhrase, type SpokenBatch } from "../lib/spokenBatch";
@@ -60,15 +61,18 @@ export default function Voice() {
   const [options, setOptions] = useState<string[]>([]);
   const [aiSource, setAiSource] = useState<Source | null>(null);
   const [steps, setSteps] = useState<AiStep[]>([]);
-  const [notUnderstood, setNotUnderstood] = useState(false);
   const [errKey, setErrKey] = useState<ErrorKey | null>(null);
   const [name, setName] = useState(batchFor ?? "");
   const [batch, setBatch] = useState("");
   const [batchListening, setBatchListening] = useState(false);
   const [batchHolding, setBatchHolding] = useState(false);
-  const [batchError, setBatchError] = useState(false);
   const [keypad, setKeypad] = useState(false);
   const rec = useRef<Listener | null>(null);
+  // The current step, for callbacks made earlier. A listen started on an older step is ignored.
+  const stepRef = useRef<Step>(step);
+  stepRef.current = step;
+  const gen = useRef(0);
+  const help = (kind: "notfound" | "unclear" | "chemist", medicine = name) => go({ name: "help", kind, medicine, from: "voice" });
   // Batch number heard in the medicine utterance ("Dolo batch 251TTF014"), used on the confirm screen.
   const heardBatch = useRef<SpokenBatch | null>(null);
   // Bumped by every user action and every new prompt: an older "listen after the prompt" is dropped.
@@ -96,7 +100,7 @@ export default function Voice() {
     } else {
       echoRetries.current = 0;
       setListening(false);
-      setNotUnderstood(true);
+      help("notfound");
     }
     return true;
   }
@@ -110,13 +114,15 @@ export default function Voice() {
   const startListening = async () => {
     if (micOn.current || !hasVoiceConsent()) return;
     micOn.current = true;
-    setNotUnderstood(false);
+    const g = ++gen.current;
+    const picking = stepRef.current === "pick";
     setErrKey(null);
     setOfflineVoice(false);
     setTranscript("");
     if (hearingRef.current === "record") return startRecording();
     setListening(true);
     const r = await listen(speechLang, (txt) => { if (!isOwnPrompt(txt, prompts())) setTranscript(txt); }, (final, err) => {
+      if (g !== gen.current) return;
       rec.current = null;
       micOn.current = false;
       setListening(false);
@@ -126,7 +132,7 @@ export default function Voice() {
         setHearing("record");
         hearingRef.current = "record";
         void startRecording();
-      } else if (err) { setErrKey(speechErrorKey(err)); say(VOICE.fallback.clip); }
+      } else if (err && !picking) { setErrKey(speechErrorKey(err)); say(VOICE.fallback.clip); }
     });
     rec.current = r;
     if (!r) { micOn.current = false; setListening(false); return; }
@@ -136,11 +142,14 @@ export default function Voice() {
   async function startRecording() {
     if (!navigator.onLine) { micOn.current = false; setOfflineVoice(true); return; }
     setListening(true);
+    const g = gen.current;
+    const picking = stepRef.current === "pick";
     const r = await record(async (clip, err) => {
+      if (g !== gen.current) return;
       clipRec.current = null;
       micOn.current = false;
       setListening(false);
-      if (err) { setErrKey(speechErrorKey(err)); say(VOICE.fallback.clip); return; }
+      if (err) { if (!picking) { setErrKey(speechErrorKey(err)); say(VOICE.fallback.clip); } return; }
       if (!clip) return;
       if (!navigator.onLine) { setOfflineVoice(true); return; }
       setProcessing(true);
@@ -149,7 +158,7 @@ export default function Voice() {
           ? { value: await sarvamTranscribe(clip, speechLang), source: null }
           : await withTimeout(transcribeAudio(clip, speechLang), 60000);
         if (res.source) noteAi(res.source);
-        if (!res.value) { setNotUnderstood(true); promptThenListen(VOICE.fallback.clip); return; }
+        if (!res.value) { if (!picking) help("notfound"); return; }
         if (echoed(res.value)) return;
         setTranscript(res.value);
         await understand(res.value, true);
@@ -207,6 +216,9 @@ export default function Voice() {
 
   async function understand(text: string, transcribed = false) {
     echoRetries.current = 0;
+    if (isNoneOfThese(text)) { help("notfound", ""); return; }
+    // On the choice screen only "none of these" is taken by voice: a name is never chosen for the person.
+    if (stepRef.current === "pick") return;
     setStep("think");
     heardBatch.current = extractSpokenBatch(text, true);
     // The batch words are not part of the medicine name: match only the phrase before "batch".
@@ -239,15 +251,12 @@ export default function Voice() {
       seen.add(k);
       return true;
     }).slice(0, 4);
-    if (!merged.length) {
-      setNotUnderstood(true);
-      setStep("listen");
-      promptThenListen(VOICE.fallback.clip);
-      return;
-    }
+    if (!merged.length) { help("notfound", ""); return; }
     setOptions(merged);
     setStep("pick");
-    say(VOICE.pickOption.clip);
+    // Then listen, for the name or "none of these".
+    stepRef.current = "pick";
+    promptThenListen(VOICE.pickOption.clip);
   }
 
   /** What was heard and understood, for the result's pipeline strip. */
@@ -262,7 +271,21 @@ export default function Voice() {
     go({ name: "photo", prefill: { name: medicine, spoken: sb } });
   }
 
+  /** Close the mic and forget what it was about to hear. */
+  function hush() {
+    autoTok.current++;
+    gen.current++;
+    rec.current?.stop();
+    clipRec.current?.cancel();
+    rec.current = null;
+    clipRec.current = null;
+    micOn.current = false;
+    setListening(false);
+  }
+
   function pick(n: string) {
+    hush();
+    stopClip();
     setName(n);
     const sb = heardBatch.current;
     if (sb?.status === "ok" || sb?.status === "ambiguous") { toConfirm(n, sb); return; }
@@ -288,11 +311,10 @@ export default function Voice() {
       // Regional languages: digits said in the language, native digits and round numbers are read too.
       const sb = isRegional(speechLang) ? extractRegionalBatch(text) : extractSpokenBatch(text, false);
       voiceTrace("batch-extract", { text, candidate: sb.candidate, status: sb.status });
-      if (sb.status === "ok" || sb.status === "ambiguous") { setBatchError(false); toConfirm(name, sb); }
-      else if (sb.status === "incomplete") go({ name: "type", prefill: { name } });
-      else { setBatch(text.replace(/\s+/g, "").toUpperCase()); setBatchError(true); } // heard, but not a batch: show the error card, keep the text to edit
+      if (sb.status === "ok" || sb.status === "ambiguous") { toConfirm(name, sb); }
+      else help(missedBatch()); // heard, but not a clear batch number: never guess
     },
-    onFail: () => setBatchError(true),
+    onFail: () => help(missedBatch()),
     prompts,
     // Browser recognition unless it already failed on this screen (the medicine mic then switched to recording).
     // A regional language always tries it first, in English (batch letters are read in English): the medicine
@@ -317,7 +339,7 @@ export default function Voice() {
       // Hindi / English: no limit, as before.
       transcribe: async (clip) => { if (sarvamOn()) return sarvamTranscribe(clip, bd.current.listenLang()); const p = transcribeBatch(clip, bd.current.lang()); const r = await (isRegional(bd.current.lang()) ? withTimeout(p, 60000) : p); noteAi(r.source); return r.value; },
       prompts: () => bd.current.prompts(),
-      onBusy: (b) => { setBatchListening(b); if (b) setBatchError(false); },
+      onBusy: (b) => setBatchListening(b),
       onHeard: (text) => bd.current.onHeard(text),
       onFail: () => bd.current.onFail(),
     });
@@ -339,7 +361,7 @@ export default function Voice() {
       <AnimatePresence mode="wait">
         {step === "listen" && (
           <motion.div key="listen" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex flex-col items-center">
-            <h1 className="title mt-2 text-center text-ink">{VOICE.askName.text[lang]}</h1>
+            <GuideLine id="ask_name" speak={false} big onRepeat={() => { hush(); promptThenListen(VOICE.askName.clip); }} className="mt-2 w-full" />
             {speechSupported && (
               <div className="mt-2">
                 <MicButton
@@ -356,7 +378,7 @@ export default function Voice() {
             <div className="min-h-[92px] w-full" aria-live="polite">
               {holding && <p className="text-center text-[20px] font-semibold text-ink" data-testid="hold-state">{t("recordingRelease")}</p>}
               {!holding && listening && !transcript && <p className="text-center text-[20px] font-semibold text-ink" data-testid="voice-state">{t("listening")}</p>}
-              {speechSupported && !listening && !transcript && !processing && !notUnderstood && !errKey && <p className="text-center text-[19px] leading-snug text-muted" data-testid="mic-hint">{t("holdHint")}</p>}
+              {speechSupported && !listening && !transcript && !processing && !errKey && <p className="text-center text-[19px] leading-snug text-muted" data-testid="mic-hint">{t("holdHint")}</p>}
               {listening && hearing === "record" && !holding && <p className="mt-1 text-center text-[18px] leading-snug text-muted">{t("recordHint")}</p>}
               {processing && <div data-testid="voice-processing"><Spinner label={t("processingSpeech")} /></div>}
               {offlineVoice && <p className="text-center text-[20px] font-medium text-ink" data-testid="voice-offline">{t("voiceOffline")}</p>}
@@ -364,12 +386,6 @@ export default function Voice() {
                 <div className="text-center">
                   <p className="text-[18px] text-muted">{t("youSaid")}</p>
                   <p className="lead mt-1 text-ink" data-testid="transcript">“{transcript}”</p>
-                </div>
-              )}
-              {notUnderstood && !listening && !processing && !errKey && (
-                <div className="mt-2">
-                  <p className="mb-2 text-center text-[20px] font-semibold leading-snug text-ink" data-testid="name-unclear">{pickLine(NAME_UNCLEAR, speechLang)}</p>
-                  <ErrorCard k="micNoSpeech" on={{ retry: () => void startListening(), type: () => go({ name: "type" }) }} />
                 </div>
               )}
               {errKey && !listening && speechSupported && (
@@ -398,7 +414,7 @@ export default function Voice() {
           <motion.div key="pick" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
             <p className="text-[18px] text-muted">{t("youSaid")}: “{transcript}”</p>
             <div className="mt-2 flex flex-col items-start gap-2">
-              <h1 className="title text-ink">{VOICE.pickOption.text[lang]}</h1>
+              <GuideLine id="pick_option" speak={false} big onRepeat={() => { hush(); promptThenListen(VOICE.pickOption.clip); }} />
               {aiSource ? <SourceChip source={aiSource} /> : <SourceChip source="device" />}
             </div>
             <ul className="mt-5">
@@ -416,9 +432,10 @@ export default function Voice() {
                 </motion.li>
               ))}
             </ul>
+            {listening && <p className="mb-3 text-center text-[20px] font-semibold text-ink" data-testid="pick-listening">{t("listening")}</p>}
             <div className="grid gap-3 border-t border-line pt-4">
               <Button variant="secondary" icon={<RotateCcw size={20} />} onClick={() => { setStep("listen"); promptThenListen(VOICE.askName.clip); }}>{t("sayAgain")}</Button>
-              <Button variant="secondary" icon={<Keyboard size={20} />} onClick={() => go({ name: "type", prefill: { name: transcript && latinOr(transcript) } })}>{t("noneOfThese")}</Button>
+              <Button variant="secondary" icon={<Keyboard size={20} />} onClick={() => { hush(); help("notfound", ""); }} data-testid="none-of-these">{t("noneOfThese")}</Button>
             </div>
           </motion.div>
         )}
@@ -432,7 +449,7 @@ export default function Voice() {
               </span>
               <button className="min-h-12 shrink-0 rounded-full border-[1.5px] border-edge px-4 text-[18px] font-semibold text-ink hover:bg-sand" onClick={() => setStep("pick")}>{lang === "hi" ? "बदलें" : "Change"}</button>
             </div>
-            <h1 className="lead mt-5 text-ink">{VOICE.askBatch.text[lang]}</h1>
+            <GuideLine id="ask_batch" speak={false} big onRepeat={() => batchCtl.current?.promptThenListen(say(VOICE.askBatch.clip))} className="mt-5" />
             <form className="mt-4" onSubmit={(e) => { e.preventDefault(); runCheck({ name, batch, ...spoken() }); }}>
               <Field label={t("batchNo")} hint={t("batchHint")}>
                 <div className="flex gap-2">
@@ -459,14 +476,9 @@ export default function Voice() {
                 </div>
               </Field>
               {batchHolding && <p className="mt-2 text-center text-[19px] font-semibold text-ink" data-testid="batch-hold-state">{t("recordingRelease")}</p>}
-              {batchError && !batchListening && !batchHolding && (
-                <div className="mt-3">
-                  <ErrorCard k="micNoSpeech" on={{ retry: () => void batchCtl.current?.tap(), type: () => setKeypad(true) }} />
-                </div>
-              )}
               <Button type="submit" full className="mt-5" icon={<Search size={22} />} disabled={!batch.trim()}>{t("check")}</Button>
               <div className="mt-3 grid gap-3">
-                <Button type="button" variant="secondary" icon={<Grid3x3 size={22} />} onClick={() => setKeypad(true)} data-testid="cant-find-batch">{lang === "hi" ? "बैच नहीं मिल रहा" : "Can't find batch"}</Button>
+                <Button type="button" variant="secondary" icon={<Grid3x3 size={22} />} onClick={() => help(missedBatch())} data-testid="cant-find-batch">{lang === "hi" ? "बैच नहीं मिल रहा" : "Can't find batch"}</Button>
                 {/* Same path as before the UI fixes: check the medicine name alone, no batch. */}
                 <Button type="button" variant="secondary" icon={<Search size={22} />} onClick={() => runCheck({ name, ...spoken() })} data-testid="check-without-batch">{lang === "hi" ? "बैच के बिना जाँचें" : "Check without batch"}</Button>
               </div>
@@ -478,8 +490,4 @@ export default function Voice() {
       <BatchKeypad open={keypad} value={batch} onClose={() => setKeypad(false)} onDone={(v) => setBatch(v)} />
     </Page>
   );
-}
-
-function latinOr(s: string) {
-  return /[ऀ-ॿ]/.test(s) ? transliterate(s) : s;
 }

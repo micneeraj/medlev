@@ -6,6 +6,8 @@
 // Clips are generated with Sarvam AI Bulbul (scripts/make-audio.mjs).
 // `clip` names the pre-recorded MP3 in public/audio/<lang>/<clip>.mp3.
 
+import { GUIDE, SAY_AS, type GuideId } from "./guide.ts";
+
 export type Lang = "hi" | "en";
 type T = Record<Lang, string>;
 
@@ -242,15 +244,19 @@ export const NSQ_NOTE: T = {
   en: "Not of Standard Quality (NSQ): this batch failed a test at a government lab.",
 };
 
+/** The guide lines (content/guide.ts) in the two languages that work offline. */
+const pair = (id: GuideId) => ({ hi: GUIDE[id].hi, en: GUIDE[id].en });
+
 /** Voice-guide prompts. Each has a recorded clip. */
 export const VOICE = {
-  welcome: {
-    clip: "welcome",
-    text: {
-      hi: "मेडलेव में आपका स्वागत है। आपकी दवा, आपका हक़।",
-      en: "Welcome to Medlev. Your medicine. Your right to know.",
-    },
-  },
+  welcome: { clip: "welcome", text: pair("welcome"), spoken: SAY_AS.welcome },
+  notFound: { clip: "not_found", text: pair("not_found") },
+  batchUnclear: { clip: "batch_unclear", text: pair("batch_unclear") },
+  chemist: { clip: "chemist", text: pair("chemist") },
+  confirmBatch: { clip: "confirm_batch", text: pair("confirm_batch") },
+  typeBatch: { clip: "type_batch", text: pair("type_batch") },
+  takePhoto: { clip: "take_photo", text: pair("take_photo") },
+  consent: { clip: "consent", text: pair("consent") },
   askName: {
     clip: "ask_name",
     text: { hi: "दवा का नाम बोलिए।", en: "Please say the name of the medicine." },
@@ -458,7 +464,7 @@ function spokenText(v: { text: T; spoken?: Partial<T> }): T {
 export const CLIPS: { clip: string; text: T }[] = [
   ...Object.values(VOICE).map((v) => ({ clip: v.clip, text: spokenText(v) })),
   { clip: "grey_steps", text: { hi: GREY_STEPS.map((x) => x.title.hi).join("। ") + "।", en: GREY_STEPS.map((x) => x.title.en).join(". ") + "." } },
-  { clip: "first_run", text: { hi: FIRST_RUN.points.map((x) => x.hi).join(" "), en: FIRST_RUN.points.map((x) => x.en).join(" ") } },
+  { clip: "first_run", text: { hi: FIRST_RUN.points.map((x) => x.hi).join(" ").replace(/मेडलेव/g, "मेडलेव्ह"), en: FIRST_RUN.points.map((x) => x.en).join(" ").replace(/Medlev/g, "Med-lev") } },
   { clip: "red_nsq", text: say([RESULT.RED.color, RESULT.RED.title, RESULT.RED.body, RED_TYPE.NSQ.label]) },
   { clip: "red_spurious", text: say([RESULT.RED.color, RESULT.RED.title, RED_TYPE.SPURIOUS.extra!, RED_TYPE.SPURIOUS.label]) },
   { clip: "amber", text: say([RESULT.AMBER.color, RESULT.AMBER.title, RESULT.AMBER.body]) },

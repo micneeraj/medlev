@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, MotionConfig } from "framer-motion";
 import { Home as HomeIcon, Package, Settings as SettingsIcon, Users } from "lucide-react";
 import { useApp, type Screen } from "./state";
@@ -16,6 +16,8 @@ import { About, Privacy } from "./screens/Info";
 import Report from "./screens/Report";
 import { FirstRun, How, Invite, TestMethod, Transparency, Why } from "./screens/Pages";
 import { Welcome } from "./components/Welcome";
+import Help from "./screens/Help";
+import { greet, greetedToday, markGreeted } from "./lib/greet";
 import { WELCOME_KEY } from "./lib/profile";
 import { TranslationLayer } from "./components/Language";
 
@@ -105,6 +107,7 @@ function CurrentScreen() {
     case "why": return <Why key="why" />;
     case "transparency": return <Transparency key="transparency" />;
     case "method": return <TestMethod key="method" />;
+    case "help": return <Help key={`help-${screen.kind}`} />;
     case "invite": return <Invite key="invite" />;
     default: return <Home key="home" />;
   }
@@ -124,6 +127,19 @@ function useWelcome(): [boolean, () => void] {
 export default function App() {
   const [firstRun, doneFirstRun] = useFirstRun();
   const [welcome, doneWelcome] = useWelcome();
+  // Back on another day: welcome them on the first tap. A tap on the mic, camera or keyboard goes straight on.
+  const { uiLang: greetLang, muted: greetMuted } = useApp();
+  useEffect(() => {
+    if (welcome || greetedToday()) return;
+    const onTap = (e: Event) => {
+      removeEventListener("click", onTap, true);
+      if (greetedToday()) return;
+      if ((e.target as Element).closest?.('[data-testid="speak-btn"],[data-testid="photo-btn"],[data-testid="type-btn"],[data-testid="lang-button"],nav')) markGreeted();
+      else greet(greetLang, greetMuted);
+    };
+    addEventListener("click", onTap, true);
+    return () => removeEventListener("click", onTap, true);
+  }, [welcome, greetLang, greetMuted]);
   return (
     <MotionConfig reducedMotion="user">
     <div className="min-h-dvh sm:flex sm:items-center sm:justify-center sm:gap-16 sm:py-8">

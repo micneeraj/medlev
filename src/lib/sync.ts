@@ -1,6 +1,7 @@
 // Dataset sync + cabinet re-check. All matching happens on the device.
 import { db, type CabinetItem } from "./db";
 import { matchMedicine } from "./match";
+import { noGreyWithoutBatch } from "./guide";
 import { gate } from "./freshness";
 import { expiryStatus, reminderDate } from "./expiry";
 import type { AlertRecord, DatasetMeta } from "./types";
@@ -91,7 +92,7 @@ export async function recheckCabinet(ds: Dataset, force = false): Promise<Cabine
     const stale = !it.lastCheck || it.lastCheck.reason === "no-data" || it.lastCheck.version !== ds.meta.version ||
       Date.now() - Date.parse(it.lastCheck.at) > 30 * 86_400_000; // monthly re-check
     if (!force && !stale) continue;
-    const r = gate(matchMedicine({ name: it.name, batch: it.batch, manufacturer: it.manufacturer }, ds.records), ds.meta);
+    const r = noGreyWithoutBatch(gate(matchMedicine({ name: it.name, batch: it.batch, manufacturer: it.manufacturer }, ds.records), ds.meta), it.batch);
     // A check that could not be done never replaces a real alert already on screen.
     if (r.reason === "no-data" && (it.lastCheck?.level === "RED" || it.lastCheck?.level === "AMBER")) continue;
     const prev = it.lastCheck?.level;

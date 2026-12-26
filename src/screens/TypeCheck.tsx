@@ -8,6 +8,7 @@ import { DemoButtons } from "../components/Demo";
 import { BatchKeypad } from "../components/Keypad";
 import { COMMON_MEDICINES } from "../content/common-medicines";
 import { useRunCheck } from "../useCheck";
+import { GuideLine } from "../components/GuideLine";
 
 const TXT = {
   title: { hi: "लिखकर जाँच", en: "Type to check" },
@@ -37,6 +38,7 @@ export default function TypeCheck() {
 
   return (
     <Page title={TXT.title[lang]}>
+      <GuideLine id="type_batch" className="mb-5" />
       <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); runCheck({ name, batch, manufacturer, expiry }); }}>
         <Field label={t("medicineName")}>
           <input className={cx(inputCls, "!text-[23px] font-semibold")} value={name} onChange={(e) => { setName(e.target.value); setPicked(false); }} placeholder={TXT.namePh[lang]} autoComplete="off" enterKeyHint="search" data-testid="name-input" />

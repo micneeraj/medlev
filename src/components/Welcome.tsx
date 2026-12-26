@@ -5,6 +5,8 @@ import { motion } from "framer-motion";
 import { ArrowRight, Check, Globe, WifiOff } from "lucide-react";
 import { useApp } from "../state";
 import { LogoMark } from "./Logo";
+import { GuideLine } from "./GuideLine";
+import { greet } from "../lib/greet";
 import { HomeScene } from "./HomeScene";
 import { Button, cx, inputCls } from "./ui";
 import { NAME_SUGGEST, getNickname, languageTiles, setNickname } from "../lib/profile";
@@ -24,7 +26,7 @@ const TXT = {
 
 /** Language tiles: Hindi and English on; regional ones on only when the manifest says so. */
 export function LanguageTiles({ onPicked }: { onPicked?: () => void }) {
-  const { uiLang, setUiLang, regionalAvailable, lang } = useApp();
+  const { uiLang, setUiLang, regionalAvailable, lang, muted } = useApp();
   const tiles = languageTiles(regionalAvailable);
   return (
     <div className="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label={TXT.pick[lang]} data-testid="lang-picker">
@@ -33,7 +35,7 @@ export function LanguageTiles({ onPicked }: { onPicked?: () => void }) {
         const active = t.active || on; // a language picked earlier stays selectable offline
         return (
           <button key={t.lang} role="radio" aria-checked={on} disabled={!active} lang={t.lang} translate="no"
-            onClick={() => { setUiLang(t.lang); onPicked?.(); }} data-testid={`lang-${t.lang}`} data-ready={active ? "1" : "0"}
+            onClick={() => { setUiLang(t.lang); greet(t.lang, muted); onPicked?.(); }} data-testid={`lang-${t.lang}`} data-ready={active ? "1" : "0"}
             className={cx(
               "relative flex min-h-[84px] flex-col items-start justify-center rounded-[24px] border-[1.5px] px-4 py-3 text-left",
               on ? "border-ink bg-ink text-white" : "border-edge text-ink hover:bg-sand",
@@ -72,7 +74,8 @@ export function NameField({ value, onChange }: { value: string; onChange: (v: st
 }
 
 export function Welcome({ onDone }: { onDone: () => void }) {
-  const { lang } = useApp();
+  const { lang, uiLang, muted } = useApp();
+  const [picked, setPicked] = useState(false);
   const [name, setName] = useState(getNickname);
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-paper" role="dialog" aria-modal="true" aria-labelledby="welcome-title" data-testid="welcome">
@@ -91,7 +94,8 @@ export function Welcome({ onDone }: { onDone: () => void }) {
             {lang === "hi" ? "अपनी भाषा चुनें" : "Choose your language"}
             <span className="block text-[18px] font-normal text-muted">{lang === "hi" ? "Choose language" : "भाषा चुनें"}</span>
           </h2>
-          <LanguageTiles />
+          <LanguageTiles onPicked={() => setPicked(true)} />
+          {picked && <GuideLine id="welcome" speak={false} onRepeat={() => greet(uiLang, muted)} className="mt-5 border-t border-line pt-4" />}
           <p className="mt-3 text-[18px] leading-snug text-muted">{TXT.change[lang]}</p>
           <div className="mt-6 border-t border-line pt-6">
             <NameField value={name} onChange={setName} />

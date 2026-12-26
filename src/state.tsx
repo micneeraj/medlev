@@ -27,6 +27,7 @@ export type Screen =
   | { name: "why" }
   | { name: "transparency" }
   | { name: "method" }
+  | { name: "help"; kind: "notfound" | "unclear" | "chemist"; medicine?: string; from: "voice" | "photo" | "type" }
   | { name: "invite"; code: string };
 
 export interface CheckInput extends StripReading {

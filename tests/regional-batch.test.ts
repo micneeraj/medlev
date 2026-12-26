@@ -117,7 +117,7 @@ describe("Voice.tsx wiring", () => {
     expect(voice).toMatch(/isRegional\(bd\.current\.lang\(\)\) \? withTimeout\(p, 60000\) : p/);
   });
   it("the batch heard is always shown for confirmation: onHeard only goes to the confirm / type screens, never checks", () => {
-    const h = voice.slice(voice.indexOf("onHeard: (text: string)"), voice.indexOf("onFail: () => setBatchError"));
+    const h = voice.slice(voice.indexOf("onHeard: (text: string)"), voice.indexOf("onFail: () => help("));
     expect(h).toMatch(/toConfirm\(name, sb\)/);
     expect(h).not.toMatch(/runCheck/);
     const photo = readFileSync("src/screens/Photo.tsx", "utf8");

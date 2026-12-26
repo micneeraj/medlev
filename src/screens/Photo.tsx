@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { RECOVERY_LABEL } from "../content/messages";
+import { GuideLine, useSpokenLang } from "../components/GuideLine";
+import { HELP } from "../content/guide";
+import { missedBatch } from "../lib/guide";
 import { lookAlikes } from "../lib/match";
 import { motion } from "framer-motion";
 import { AlertTriangle, Camera, CheckCircle2, Grid3x3, ImagePlus, ImageUp, Lightbulb, RotateCcw, ScanLine, Keyboard, Mic, X } from "lucide-react";
@@ -7,7 +10,7 @@ import { useApp } from "../state";
 import { Button, Card, ErrorCard, Page, SourceChip, Spinner, inputCls, cx } from "../components/ui";
 import { CloserPhotoNeeded, readStrip, warmUp, traceStart, traceTake, type AiStep } from "../lib/ai";
 import { expiryAsk, expiryForCheck, fieldConfidence, mergeLabels, needsCheck, photoUnreadable, type LabelKey, type LabelReading } from "../lib/label";
-import { hasVoiceConsent, pickLine, PHOTO_UNCLEAR } from "../components/VoiceConsent";
+import { hasVoiceConsent, pickLine } from "../components/VoiceConsent";
 import { readBack, sarvamOn, stopReadback } from "../lib/sarvam";
 import { isRegional } from "../lib/i18n";
 import { BatchKeypad } from "../components/Keypad";
@@ -49,7 +52,8 @@ const LABELS: Record<LabelKey, { hi: string; en: string }> = {
 };
 
 export default function Photo() {
-  const { t, lang, uiLang, muted, online, screen, say, go, noteAi } = useApp();
+  const { t, lang, uiLang, muted, online, screen, say, afterSpeech, go, noteAi } = useApp();
+  const spokenLang = useSpokenLang();
   const prefill = screen.name === "photo" ? screen.prefill : undefined;
   // A batch heard by speech: an editable candidate on this confirm screen, never checked until Confirm.
   const spoken = prefill?.spoken;
@@ -67,7 +71,6 @@ export default function Photo() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [errKey, setErrKey] = useState<ErrorKey>("photoUnreadable");
-  const [closer, setCloser] = useState(false);
   const [expiryOk, setExpiryOk] = useState(false);
   const [sources, setSources] = useState<Source[]>([]);
   const [steps, setSteps] = useState<AiStep[]>([]);
@@ -90,7 +93,7 @@ export default function Photo() {
   useEffect(() => {
     if (!toRead || muted || !sarvamOn() || !hasVoiceConsent()) return;
     let live = true;
-    const id = setTimeout(() => void readBack(toRead, speechLang, () => live), 900);
+    const id = setTimeout(() => void afterSpeech().then(() => { if (live) void readBack(toRead, speechLang, () => live); }), 900);
     return () => { live = false; clearTimeout(id); stopReadback(); };
   }, [toRead, speechLang, muted]);
 
@@ -99,7 +102,6 @@ export default function Photo() {
     setPreviews((p) => [...p, URL.createObjectURL(f)].slice(-2));
     setBusy(true);
     setError(false);
-    setCloser(false);
     setExpiryOk(false);
     traceStart();
     const mine = ++readNo.current;
@@ -110,6 +112,7 @@ export default function Photo() {
       ]);
       if (mine !== readNo.current) return;
       const merged = mergeLabels(reading, r.value)!;
+      if (!merged.batch.value) { go({ name: "help", kind: missedBatch(), medicine: merged.name.value || form.name, from: "photo" }); return; }
       setReading(merged);
       setSources((s) => [...s, r.source]);
       const took = traceTake();
@@ -124,11 +127,11 @@ export default function Photo() {
       setEdited({});
     } catch (e) {
       if (mine !== readNo.current) return;
-      if (e instanceof CloserPhotoNeeded) {
-        setCloser(true);
-        setPreviews((p) => p.slice(0, -1));
-      } else { setErrKey(photoErrorKey(e)); setError(true); }
-      say("error");
+      const key = e instanceof CloserPhotoNeeded ? "closerPhoto" : photoErrorKey(e);
+      if (key === "closerPhoto" || key === "photoUnreadable") { go({ name: "help", kind: missedBatch(), medicine: form.name, from: "photo" }); return; }
+      setErrKey(key);
+      setError(true);
+      void say(key === "photoLimit" ? "type_batch" : "error");
     } finally {
       if (mine === readNo.current) setBusy(false);
     }
@@ -142,7 +145,7 @@ export default function Photo() {
   }
 
   function retake() {
-    setPreviews([]); setReading(null); setSources([]); setSteps([]); setError(false); setCloser(false); setExpiryOk(false); setEdited({});
+    setPreviews([]); setReading(null); setSources([]); setSteps([]); setError(false); setExpiryOk(false); setEdited({});
     setForm({ name: prefill?.name ?? "", manufacturer: "", batch: "", expiry: "" });
   }
 
@@ -176,8 +179,9 @@ export default function Photo() {
         </div>
       </Card>}
 
-      {!busy && !reading && !closer && !spoken && (
+      {!busy && !reading && !spoken && (
         <>
+          {!error && <GuideLine id="take_photo" className="mt-4" />}
           <div className="mt-4 grid gap-3">
             <Button icon={<Camera size={22} />} onClick={() => camRef.current?.click()}>{t("takePhoto")}</Button>
             <Button variant="secondary" icon={<ImageUp size={22} />} onClick={() => galRef.current?.click()}>{t("upload")}</Button>
@@ -204,12 +208,8 @@ export default function Photo() {
         </div>
       )}
 
-      {closer && !busy && (
-        <div className="mt-4" data-testid="closer-photo"><p className="mb-2 text-[20px] font-semibold leading-snug text-ink">{pickLine(PHOTO_UNCLEAR, speechLang)}</p><ErrorCard k="closerPhoto" on={{ closer: () => camRef.current?.click(), type: () => go({ name: "type", prefill: { name: form.name } }) }} /></div>
-      )}
-
       {error && !busy && (
-        <div className="mt-4">{errKey === "photoUnreadable" && <p className="mb-2 text-[20px] font-semibold leading-snug text-ink" data-testid="ask-nearby">{pickLine(PHOTO_UNCLEAR, speechLang)}</p>}<ErrorCard k={errKey} on={{ speak: () => go({ name: "voice", batchFor: form.name }), retry: () => galRef.current?.click(), closer: () => camRef.current?.click(), type: () => go({ name: "type", prefill: { name: form.name } }) }} /></div>
+        <div className="mt-4"><ErrorCard k={errKey} on={{ speak: () => go({ name: "voice", batchFor: form.name }), retry: () => galRef.current?.click(), closer: () => camRef.current?.click(), type: () => go({ name: "type", prefill: { name: form.name } }) }} /></div>
       )}
 
       {/* Confirm screen: nothing is checked until the user taps Confirm. */}
@@ -235,6 +235,7 @@ export default function Photo() {
             ] } });
           }}
         >
+          <GuideLine id="confirm_batch" className="mb-5" />
           <div className="mb-4 flex flex-col items-start gap-2">
             <h2 className="lead text-ink">{CONFIRM_TITLE[lang]}</h2>
             {lastSource && <SourceChip source={lastSource} />}
@@ -301,6 +302,7 @@ export default function Photo() {
           })}
 
           <Button type="submit" full className="mb-3" icon={<CheckCircle2 size={22} />} disabled={!form.batch && !form.name} data-testid="confirm-btn">{CONFIRM_BTN[lang]}</Button>
+          <Button type="button" variant="secondary" full className="mb-3" icon={<X size={20} />} onClick={() => go({ name: "help", kind: missedBatch(), medicine: form.name, from: spoken ? "voice" : "photo" })} data-testid="not-right"><span translate="no">{HELP.notRight[spokenLang]}</span></Button>
           {spoken ? (
             <Button type="button" variant="ghost" icon={<RotateCcw size={20} />} onClick={() => go({ name: "voice" })} data-testid="spoken-cancel">{CANCEL[lang]}</Button>
           ) : (

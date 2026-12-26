@@ -2,6 +2,7 @@
 // pa / gu / mr / kn / ta lines are machine-written: listed for a native check in docs/language-review.md.
 import { Mic, Keyboard } from "lucide-react";
 import { Button, Page } from "./ui";
+import { GuideLine } from "./GuideLine";
 import { SARVAM_FLAG } from "../lib/sarvam";
 import type { AppLang } from "../lib/i18n";
 
@@ -52,7 +53,8 @@ export function VoiceConsent({ lang, onYes, onNo }: { lang: AppLang; onYes: () =
   return (
     <Page title={pickLine(CONSENT_TITLE, lang)}>
       <p className="border-t border-line pt-4 text-[20px] leading-relaxed text-ink" data-testid="voice-consent">{pickLine(VOICE_PRIVACY, lang)}</p>
-      <div className="mt-6 grid gap-3">
+      <GuideLine id="consent" className="mt-5" />
+      <div className="mt-5 grid gap-3">
         <Button icon={<Mic size={22} />} onClick={onYes} data-testid="voice-consent-yes">{pickLine(YES, lang)}</Button>
         <Button variant="secondary" icon={<Keyboard size={22} />} onClick={onNo}>{pickLine(NO, lang)}</Button>
       </div>

@@ -141,6 +141,6 @@ describe("no auto-confirm", () => {
     const u = src.slice(src.indexOf("async function understand"), src.indexOf("/** What was heard"));
     expect(u).toMatch(/setStep\("pick"\)/);
     expect(u).not.toMatch(/\bpick\(|toConfirm\(|runCheck/);   // understand() never picks or checks on its own
-    expect(u).toMatch(/setNotUnderstood\(true\)/);            // empty result -> existing retry card, not a dead end
+    expect(u).toMatch(/help\("notfound"/);                    // empty result -> the "another way" screen, not a dead end
   });
 });

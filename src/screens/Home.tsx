@@ -7,13 +7,19 @@ import { Disclaimer, LevelPill, LinkRow } from "../components/ui";
 import { InfoToolNote } from "../components/ResultHead";
 import { HomeScene } from "../components/HomeScene";
 import { TopBar } from "../components/TopBar";
+import { GuideLine, useSpokenLang } from "../components/GuideLine";
+import { greet, useGreeting } from "../lib/greet";
+import { stopClip } from "../lib/audio";
+import { resetMisses } from "../lib/guide";
 import { db, type CabinetItem } from "../lib/db";
 import { expiryStatus } from "../lib/expiry";
 import { monthLabel } from "../lib/format";
 import { PROFILE_EVENT, dateLine, getNickname, greeting } from "../lib/profile";
 
 export default function Home() {
-  const { t, lang, go, dataMeta, cabinetVersion, say, download } = useApp();
+  const { t, lang, go, dataMeta, cabinetVersion, say, download, muted } = useApp();
+  const spokenLang = useSpokenLang();
+  useEffect(resetMisses, []);
   const [items, setItems] = useState<CabinetItem[]>([]);
   const [nick, setNick] = useState(getNickname);
   useEffect(() => { const f = () => setNick(getNickname()); addEventListener(PROFILE_EVENT, f); return () => removeEventListener(PROFILE_EVENT, f); }, []);
@@ -22,7 +28,9 @@ export default function Home() {
 
   const alerts = items.filter((i) => i.lastCheck?.level === "RED" || i.lastCheck?.level === "AMBER").length;
   const expiring = items.filter((i) => ["soon", "expired"].includes(expiryStatus(i.expiry))).length;
-  const startVoice = () => { void say("welcome"); go({ name: "voice" }); };
+  // Tapping the mic ends the greeting at once, and asks for the name.
+  const startVoice = () => { stopClip(); void say("ask_name"); go({ name: "voice" }); };
+  const greeting_ = useGreeting();
   const quiet = "flex min-h-14 items-center justify-center gap-2 rounded-full border-[1.5px] border-edge px-3 text-center text-[19px] font-semibold leading-tight text-ink hover:bg-sand active:scale-[0.98]";
 
   return (
@@ -39,10 +47,11 @@ export default function Home() {
               <span className="font-semibold text-ink" data-testid="greeting">{greeting(lang, nick, now)}</span>
               <span className="block" data-testid="today">{dateLine(lang, now)}</span>
             </p>
-            <h1 className="display mt-1 text-ink" data-testid="hero">{t("homeQ")}</h1>
+            <h1 className="sr-only" data-testid="hero">{t("homeQ")}</h1>
+            <GuideLine id="welcome" speak={false} onRepeat={() => greet(spokenLang, muted)} className="home-welcome mt-2" />
           </div>
           <div>
-            <button type="button" onClick={startVoice} data-testid="speak-btn" className="block min-h-[72px] w-full rounded-full bg-cta text-white hover:bg-cta-deep active:scale-[0.98]">
+            <button type="button" onClick={startVoice} data-testid="speak-btn" data-glow={greeting_ ? "1" : "0"} className={`block min-h-[72px] w-full rounded-full bg-cta text-white hover:bg-cta-deep active:scale-[0.98] ${greeting_ ? "glow" : ""}`}>
               <span className="flex items-center justify-center gap-3 px-5 py-4 text-[24px] font-semibold leading-tight" data-testid="check-btn-home">
                 <Mic size={30} aria-hidden /> {t("tapToSpeak")}
               </span>

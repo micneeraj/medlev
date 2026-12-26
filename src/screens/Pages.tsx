@@ -2,13 +2,14 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { BellRing, Check, CheckCircle2, Cloud, Code2, Cpu, Database, GitBranch, Lock, Mic, Minus, ScanLine, ListChecks, Smartphone, Users, X } from "lucide-react";
 import { useApp } from "../state";
-import { Button, Card, Disclaimer, LEVEL_STYLE, LevelPill, Page, cx } from "../components/ui";
+import { Button, Card, Disclaimer, LEVEL_STYLE, Page, cx } from "../components/ui";
 import { InfoToolNote } from "../components/ResultHead";
 import { dateLabel, monthLabel } from "../lib/format";
 import { DataFreshness } from "../components/ResultExtras";
 import { COMPARISON, COMPARISON_NOTE, COMPETITORS, PILLARS, type Cell } from "../content/positioning";
 import { FIRST_RUN, INFO_TOOL } from "../content/messages";
 import { acceptInvite } from "../lib/cloud";
+import { testCounts } from "../lib/guide";
 import EVAL from "../content/eval-results.json";
 
 const pct = (x: number | null | undefined) => (x == null ? "—" : `${(x * 100).toFixed(1)}%`);
@@ -194,12 +195,6 @@ export function How() {
   );
 }
 
-const CARDS = [
-  { level: "RED", colour: { hi: "लाल", en: "RED" }, text: { hi: "चेतावनी वाली दवाएँ पकड़ी गईं", en: "flagged medicines found" } },
-  { level: "AMBER", colour: { hi: "पीला", en: "AMBER" }, text: { hi: "बदला हुआ अक्षर, अंक या कंपनी का नाम पकड़ा गया", en: "changed letter, number or company name caught" } },
-  { level: "GREY", colour: { hi: "धूसर", en: "GREY" }, text: { hi: "सूची में कोई चेतावनी नहीं", en: "no alert in the list" } },
-] as const;
-
 /** "Last checked" in India time, with the clock time when the data carries it. */
 function lastChecked(meta: { lastChecked?: string; lastCheckedAt?: string } | null | undefined, locale: string): string {
   const at = meta?.lastCheckedAt ?? meta?.lastChecked;
@@ -207,28 +202,29 @@ function lastChecked(meta: { lastChecked?: string; lastCheckedAt?: string } | nu
   return new Intl.DateTimeFormat(locale, { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", ...(meta?.lastCheckedAt ? { hour: "numeric", minute: "2-digit" } : {}) }).format(new Date(at));
 }
 
-/** "How Medlev checks": three numbers from our own tests, in plain words. */
+/** "How Medlev checks": what our own tests found, in plain words. */
 export function Transparency() {
   const { lang, uiLang, dataMeta, go } = useApp();
   const hi = lang === "hi";
+  const counts = testCounts(EM.confusion, EM.cases);
   const count = (dataMeta?.records ?? EVAL.records).toLocaleString("en-IN");
   const when = lastChecked(dataMeta, `${uiLang}-IN`);
   return (
     <Page title={hi ? "मेडलेव कैसे जाँचता है" : "How Medlev checks"}>
-      <div className="grid gap-3" data-testid="check-cards">
-        {CARDS.map((c) => {
-          const row: Record<string, number> = EM.confusion[c.level] ?? {};
-          const total = Object.values(row).reduce((n, v) => n + v, 0);
-          return (
-            <Card key={c.level} className="p-5">
-              <LevelPill level={c.level} label={c.colour[lang]} />
-              <p className="num mt-3 font-serif text-[40px] leading-tight text-ink">{hi ? `${total} में से ${row[c.level] ?? 0}` : `${row[c.level] ?? 0} of ${total}`}</p>
-              <p className="mt-1 text-[20px] leading-snug text-ink">{c.text[lang]}</p>
-            </Card>
-          );
-        })}
+      <div data-testid="check-summary">
+        <p className="text-[24px] leading-snug text-ink">{hi ? "हमने मेडलेव को परखा:" : "We tested Medlev:"}</p>
+        {[
+          [counts.cases, hi ? "बार" : "times"],
+          [counts.missed, hi ? "चेतावनी वाली दवाएँ छूटीं" : "flagged medicines missed"],
+          [counts.falseAlarms, hi ? "ग़लत चेतावनियाँ" : "false alarms"],
+        ].map(([value, label], i) => (
+          <p key={i} className="mt-4 border-t border-line pt-4">
+            <span className="num block font-serif text-[64px] leading-none text-ink">{Number(value).toLocaleString("en-IN")}</span>
+            <span className="mt-2 block text-[21px] leading-snug text-ink">{label}</span>
+          </p>
+        ))}
       </div>
-      <p className="mt-5 text-[20px] leading-snug text-ink">{hi ? "ये नतीजे हमारे अपने परीक्षणों के हैं। धूसर का मतलब है कोई चेतावनी नहीं मिली, यह नहीं कि दवा सुरक्षित है।" : "Results from our own tests. GREY means no alert found, not that the medicine is safe."}</p>
+      <p className="mt-6 text-[19px] leading-snug text-ink">{hi ? "ये परीक्षण के नतीजे हैं। हमेशा अपने डॉक्टर या केमिस्ट से पूछिए।" : "These are test results. Always check with your doctor or chemist."}</p>
       <p className="mt-3 text-[18px] leading-snug text-muted" data-testid="last-checked">{hi ? `${count} सरकारी CDSCO चेतावनियाँ। पिछली जाँच: ${when}` : `${count} official CDSCO alerts. Last checked: ${when}`}</p>
       <button onClick={() => go({ name: "method" })} className="mt-3 flex min-h-12 items-center text-[19px] font-semibold underline underline-offset-4" data-testid="method-link">{hi ? "पूरा परीक्षण तरीका" : "Full test method"}</button>
     </Page>
@@ -254,6 +250,7 @@ export function TestMethod() {
       </div>
 
       <h3 className="lead mb-2 mt-8">{hi ? "मिलान (सादा कोड)" : "Matching (plain code)"}</h3>
+      <p className="mb-2 text-[18px] leading-snug text-muted">{hi ? "धूसर का मतलब है कोई चेतावनी नहीं मिली, यह नहीं कि दवा सुरक्षित है।" : "GREY means no alert found, not that the medicine is safe."}</p>
       <div className="grid grid-cols-2 gap-x-4">
         <Stat label={hi ? "गलत लाल दर" : "False-RED rate"} value={pct(EM.falseRedRate)} sub={`${EM.falseRed} / ${EM.notRed}`} />
         <Stat label={hi ? "गलत धूसर दर" : "False-GREY rate"} value={pct(EM.falseGreyRate)} sub={`${EM.falseGrey} / ${EM.shouldFlag}`} />
