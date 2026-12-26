@@ -15,7 +15,7 @@ export type Screen =
   | { name: "home" }
   | { name: "voice"; batchFor?: string }
   | { name: "photo"; prefill?: Partial<CheckInput> & { spoken?: SpokenBatch } }
-  | { name: "type"; prefill?: Partial<CheckInput> }
+  | { name: "type"; prefill?: Partial<CheckInput>; limit?: boolean }
   | { name: "result" }
   | { name: "cabinet" }
   | { name: "family" }

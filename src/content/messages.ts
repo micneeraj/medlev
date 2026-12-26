@@ -320,6 +320,10 @@ export const VOICE = {
 } as const;
 
 export const ERRORS = {
+  voiceLimit: {
+    hi: "आवाज़ से जाँच की मुफ़्त सीमा अभी पूरी हो गई है। कृपया लिखकर जाँचें। यह कोई नतीजा नहीं है।",
+    en: "Voice checking has reached its free limit for now. Please type instead. This is not a result.",
+  },
   photoLimit: {
     hi: "फ़ोटो पढ़ने की आज की मुफ़्त सीमा अभी पूरी हो गई है। बैच नंबर लिखिए या बोलिए। यह कोई नतीजा नहीं है।",
     en: "Photo reading has reached its free limit for now. Type or speak the batch number instead. This is not a result.",

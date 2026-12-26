@@ -30,3 +30,6 @@ export function testCounts(confusion: Record<string, Record<string, number>>, ca
     falseAlarms: n("AMBER", ["RED"]) + n("GREY", ["RED", "AMBER"]) + n("UNREADABLE", ["RED", "AMBER"]),
   };
 }
+
+/** The free voice or AI limit: the person is told, and types instead. Never a result. */
+export const isVoiceLimit = (e: unknown): boolean => /voice-limit|\b429\b|quota|resource.?exhausted/i.test(String((e as Error)?.message ?? e));

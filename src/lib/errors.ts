@@ -1,6 +1,6 @@
 // Maps raw mic / camera / network / parsing failures to one pre-written message
 // key and the recovery actions to offer. Plain code; messages live in messages.ts.
-export type ErrorKey = "micDenied" | "micNoSpeech" | "micNetwork" | "micUnavailable" | "cameraDenied" | "network" | "photoUnreadable" | "closerPhoto" | "aiUnavailable" | "timeout" | "onDeviceUnavailable" | "photoLimit";
+export type ErrorKey = "micDenied" | "micNoSpeech" | "micNetwork" | "micUnavailable" | "cameraDenied" | "network" | "photoUnreadable" | "closerPhoto" | "aiUnavailable" | "timeout" | "onDeviceUnavailable" | "photoLimit" | "voiceLimit";
 export type Recovery = "retry" | "type" | "closer" | "gallery" | "speak";
 
 export function speechErrorKey(code?: string): ErrorKey {
@@ -43,4 +43,5 @@ export const RECOVERY: Record<ErrorKey, Recovery[]> = {
   timeout: ["retry", "type"],
   onDeviceUnavailable: ["type"],
   photoLimit: ["type", "speak"],
+  voiceLimit: ["type"],
 };

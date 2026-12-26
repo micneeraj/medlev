@@ -38,6 +38,6 @@ try {
 }
 
 export const ai = getAI(app, { backend: new GoogleAIBackend() });
-export const CLOUD_MODEL = "gemini-3.5-flash";
+export const CLOUD_MODEL = "gemini-3.5-flash-lite";
 /** Speech-to-text only (recorded voice -> transcript). */
-export const TRANSCRIBE_MODEL = "gemini-3.5-flash";
+export const TRANSCRIBE_MODEL = "gemini-3.1-flash-lite";

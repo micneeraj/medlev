@@ -161,3 +161,5 @@ Source: `src/content/guide.ts`. The welcome lines were supplied by Neeraj; the r
 - GREY means no alert found, not that the medicine is safe.: ਸਲੇਟੀ ਦਾ ਮਤਲਬ ਹੈ ਕੋਈ ਚੇਤਾਵਨੀ ਨਹੀਂ ਮਿਲੀ, ਇਹ ਨਹੀਂ ਕਿ ਦਵਾਈ ਸੁਰੱਖਿਅਤ ਹੈ। / રાખોડી એટલે કોઈ ચેતવણી મળી નથી, એ નહીં કે દવા સલામત છે. / राखाडी म्हणजे इशारा सापडला नाही, औषध सुरक्षित आहे असे नाही. / ಬೂದು ಎಂದರೆ ಎಚ್ಚರಿಕೆ ಸಿಕ್ಕಿಲ್ಲ, ಔಷಧ ಸುರಕ್ಷಿತ ಎಂದಲ್ಲ. / சாம்பல் என்றால் எச்சரிக்கை கிடைக்கவில்லை; மருந்து பாதுகாப்பானது என்று அல்ல.
 
 **Name in recordings:** spelled differently for the voice in en, hi, pa, ta so it is heard as Med-lev. Checked by transcription only, not by ear.
+
+**Voice limit message**: see `public/i18n/*.json`, key starting "Voice checking has reached".

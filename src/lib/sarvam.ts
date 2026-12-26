@@ -4,6 +4,7 @@
 import { getToken } from "firebase/app-check";
 import { appCheck } from "./firebase";
 import { stopClip } from "./audio";
+import { within } from "./settle";
 import type { AppLang } from "./i18n";
 
 const URL_BASE = "https://medlev-voice.micneeraj.workers.dev";
@@ -13,9 +14,13 @@ export const sarvamOn = (): boolean => SARVAM_FLAG && navigator.onLine;
 
 async function post(path: string, body: BodyInit, type: string): Promise<Record<string, string>> {
   if (!appCheck) throw new Error("voice-unavailable");
-  const { token } = await getToken(appCheck);
+  const { token } = await within(getToken(appCheck), 8000);
   const res = await fetch(URL_BASE + path, { method: "POST", body, headers: { "Content-Type": type, "X-Firebase-AppCheck": token }, signal: AbortSignal.timeout(20000) });
-  if (!res.ok) throw new Error("voice-unavailable");
+  if (!res.ok) {
+    // Our own daily ceiling, or the speech service out of credits: say so and offer typing.
+    const why = (await res.json().catch(() => ({}))) as { error?: string; status?: number };
+    throw new Error(why.error === "daily-limit" || [402, 403, 429].includes(why.status ?? 0) ? "voice-limit" : "voice-unavailable");
+  }
   return res.json();
 }
 

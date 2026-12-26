@@ -17,7 +17,7 @@ import { extractRegionalBatch } from "../lib/spokenNumber";
 import { getDictionary } from "../lib/dictionary";
 import { VOICE } from "../content/messages";
 import { GuideLine } from "../components/GuideLine";
-import { isNoneOfThese, missedBatch } from "../lib/guide";
+import { isNoneOfThese, isVoiceLimit, missedBatch } from "../lib/guide";
 import { speechErrorKey, type ErrorKey } from "../lib/errors";
 import { useRunCheck } from "../useCheck";
 import { extractSpokenBatch, medicinePhrase, type SpokenBatch } from "../lib/spokenBatch";
@@ -72,7 +72,9 @@ export default function Voice() {
   const stepRef = useRef<Step>(step);
   stepRef.current = step;
   const gen = useRef(0);
-  const help = (kind: "notfound" | "unclear" | "chemist", medicine = name) => go({ name: "help", kind, medicine, from: "voice" });
+  const toTyping = (medicine = name) => go({ name: "type", prefill: { name: medicine }, limit: true });
+  // Once the limit message is up, the mic's own "nothing heard" must not replace it.
+  const help = (kind: "notfound" | "unclear" | "chemist", medicine = name) => { if (limitHit.current) return; go({ name: "help", kind, medicine, from: "voice" }); };
   // Batch number heard in the medicine utterance ("Dolo batch 251TTF014"), used on the confirm screen.
   const heardBatch = useRef<SpokenBatch | null>(null);
   // Bumped by every user action and every new prompt: an older "listen after the prompt" is dropped.
@@ -163,6 +165,7 @@ export default function Voice() {
         setTranscript(res.value);
         await understand(res.value, true);
       } catch (e) {
+        if (isVoiceLimit(e)) { toTyping(); return; }
         setErrKey(navigator.onLine ? (String((e as Error)?.message).includes("timeout") ? "timeout" : "aiUnavailable") : "network");
         say(VOICE.fallback.clip);
       } finally {
@@ -230,6 +233,7 @@ export default function Voice() {
     const local = (isRegional(speechLang) ? matchSpokenRegional(phrase, dict, 4).matches : matchSpoken(phrase, dict, 4)).map((m) => m.entry.name);
     // 2. Extra, only when available: AI candidates (Nano on device, else Flash in cloud).
     let aiNames: string[] = [];
+    let limited = false;
     if (!transcribed) traceStart(); // keep the transcription step in the trace
     if (online) {
       try {
@@ -237,7 +241,8 @@ export default function Voice() {
         aiNames = r.value.flatMap((n) => matchSpoken(n, dict, 1).map((m) => m.entry.name));
         setAiSource(r.source);
         noteAi(r.source);
-      } catch {
+      } catch (e) {
+        limited = isVoiceLimit(e);
         setAiSource(null);
       }
     }
@@ -251,7 +256,8 @@ export default function Voice() {
       seen.add(k);
       return true;
     }).slice(0, 4);
-    if (!merged.length) { help("notfound", ""); return; }
+    // The list on the phone found nothing and the helper is over its limit: say so, offer typing.
+    if (!merged.length) { if (limited) toTyping(""); else help("notfound", ""); return; }
     setOptions(merged);
     setStep("pick");
     // Then listen, for the name or "none of these".
@@ -314,7 +320,7 @@ export default function Voice() {
       if (sb.status === "ok" || sb.status === "ambiguous") { toConfirm(name, sb); }
       else help(missedBatch()); // heard, but not a clear batch number: never guess
     },
-    onFail: () => help(missedBatch()),
+    onFail: () => help(limitHit.current ? "notfound" : missedBatch()),
     prompts,
     // Browser recognition unless it already failed on this screen (the medicine mic then switched to recording).
     // A regional language always tries it first, in English (batch letters are read in English): the medicine
@@ -323,6 +329,7 @@ export default function Voice() {
     lang: () => speechLang,
     listenLang: () => (isRegional(speechLang) ? "en" : speechLang) as AppLang,
   };
+  const limitHit = useRef(false);
   const batchCtl = useRef<BatchMic | null>(null);
   if (!batchCtl.current) {
     batchCtl.current = createBatchMic({
@@ -337,7 +344,18 @@ export default function Voice() {
       record: (onDone) => record(onDone),
       // A regional batch that falls back to Gemini must not wait for ever (the medicine mic gives up after 60 s too).
       // Hindi / English: no limit, as before.
-      transcribe: async (clip) => { if (sarvamOn()) return sarvamTranscribe(clip, bd.current.listenLang()); const p = transcribeBatch(clip, bd.current.lang()); const r = await (isRegional(bd.current.lang()) ? withTimeout(p, 60000) : p); noteAi(r.source); return r.value; },
+      transcribe: async (clip) => {
+        try {
+          if (sarvamOn()) return await sarvamTranscribe(clip, bd.current.listenLang());
+          const p = transcribeBatch(clip, bd.current.lang());
+          const r = await (isRegional(bd.current.lang()) ? withTimeout(p, 60000) : p);
+          noteAi(r.source);
+          return r.value;
+        } catch (e) {
+          if (isVoiceLimit(e)) { limitHit.current = true; toTyping(); }
+          throw e;
+        }
+      },
       prompts: () => bd.current.prompts(),
       onBusy: (b) => setBatchListening(b),
       onHeard: (text) => bd.current.onHeard(text),

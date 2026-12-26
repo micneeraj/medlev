@@ -9,6 +9,7 @@ import { BatchKeypad } from "../components/Keypad";
 import { COMMON_MEDICINES } from "../content/common-medicines";
 import { useRunCheck } from "../useCheck";
 import { GuideLine } from "../components/GuideLine";
+import { ERRORS } from "../content/messages";
 
 const TXT = {
   title: { hi: "लिखकर जाँच", en: "Type to check" },
@@ -38,6 +39,7 @@ export default function TypeCheck() {
 
   return (
     <Page title={TXT.title[lang]}>
+      {screen.name === "type" && screen.limit && <p className="mb-4 border-y border-line py-3 text-[20px] font-semibold leading-snug text-ink" role="alert" data-testid="voice-limit">{ERRORS.voiceLimit[lang]}</p>}
       <GuideLine id="type_batch" className="mb-5" />
       <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); runCheck({ name, batch, manufacturer, expiry }); }}>
         <Field label={t("medicineName")}>

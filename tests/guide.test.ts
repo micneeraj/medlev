@@ -45,3 +45,11 @@ describe("How Medlev checks numbers", () => {
     expect(testCounts(c, 29)).toEqual({ cases: 29, missed: 1, falseAlarms: 5 });
   });
 });
+
+describe("free limits", () => {
+  it("a limit is recognised, other failures are not", async () => {
+    const { isVoiceLimit } = await import("../src/lib/guide");
+    for (const m of ["voice-limit", "[429 ] Quota exceeded", "RESOURCE_EXHAUSTED"]) expect(isVoiceLimit(new Error(m)), m).toBe(true);
+    for (const m of ["voice-unavailable", "timeout", "network"]) expect(isVoiceLimit(new Error(m)), m).toBe(false);
+  });
+});
