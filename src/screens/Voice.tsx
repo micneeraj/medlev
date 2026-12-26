@@ -16,7 +16,9 @@ import { matchSpoken, matchSpokenRegional, toDevanagari } from "../lib/phonetic"
 import { extractRegionalBatch } from "../lib/spokenNumber";
 import { getDictionary } from "../lib/dictionary";
 import { VOICE } from "../content/messages";
-import { GuideLine } from "../components/GuideLine";
+import { NoneChoices } from "../components/NoneChoices";
+import { HELP } from "../content/guide";
+import { GuideLine, useSpokenLang } from "../components/GuideLine";
 import { isNoneOfThese, isVoiceLimit, missedBatch } from "../lib/guide";
 import { speechErrorKey, type ErrorKey } from "../lib/errors";
 import { useRunCheck } from "../useCheck";
@@ -329,6 +331,7 @@ export default function Voice() {
     lang: () => speechLang,
     listenLang: () => (isRegional(speechLang) ? "en" : speechLang) as AppLang,
   };
+  const gl = useSpokenLang();
   const limitHit = useRef(false);
   const batchCtl = useRef<BatchMic | null>(null);
   if (!batchCtl.current) {
@@ -453,7 +456,10 @@ export default function Voice() {
             {listening && <p className="mb-3 text-center text-[20px] font-semibold text-ink" data-testid="pick-listening">{t("listening")}</p>}
             <div className="grid gap-3 border-t border-line pt-4">
               <Button variant="secondary" icon={<RotateCcw size={20} />} onClick={() => { setStep("listen"); promptThenListen(VOICE.askName.clip); }}>{t("sayAgain")}</Button>
-              <Button variant="secondary" icon={<Keyboard size={20} />} onClick={() => { hush(); help("notfound", ""); }} data-testid="none-of-these">{t("noneOfThese")}</Button>
+            </div>
+            <h2 className="mt-6 text-center text-[21px] font-bold text-ink" translate="no" data-testid="none-question">{HELP.noneQ[gl]}</h2>
+            <div className="mt-3">
+              <NoneChoices lang={gl} onPhoto={() => { hush(); stopClip(); go({ name: "photo", prefill: { name: "" }, camera: true }); }} onType={() => { hush(); stopClip(); go({ name: "type", prefill: { name: "" }, focusBatch: true }); }} />
             </div>
           </motion.div>
         )}

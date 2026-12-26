@@ -14,8 +14,8 @@ import type { SpokenBatch } from "./lib/spokenBatch";
 export type Screen =
   | { name: "home" }
   | { name: "voice"; batchFor?: string }
-  | { name: "photo"; prefill?: Partial<CheckInput> & { spoken?: SpokenBatch } }
-  | { name: "type"; prefill?: Partial<CheckInput>; limit?: boolean }
+  | { name: "photo"; prefill?: Partial<CheckInput> & { spoken?: SpokenBatch }; camera?: boolean }
+  | { name: "type"; prefill?: Partial<CheckInput>; limit?: boolean; focusBatch?: boolean }
   | { name: "result" }
   | { name: "cabinet" }
   | { name: "family" }

@@ -24,7 +24,7 @@ export const TIP = {
 };
 const TIP_EXAMPLE = { hi: "उदाहरण: फ़ोटो में यह साफ़ पढ़ा जाना चाहिए", en: "Example: this should be easy to read in the photo" };
 export const CLOSER = {
-  hi: "Batch / EXP साफ़ नहीं दिखा। अंदाज़ा नहीं लगाऊँगा — कृपया उस हिस्से की पास से, रोशनी में साफ़ फ़ोटो लीजिए।",
+  hi: "Batch / EXP साफ़ नहीं दिखा। अंदाज़ा नहीं लगाया जाएगा — कृपया उस हिस्से की पास से, रोशनी में साफ़ फ़ोटो लीजिए।",
   en: "The Batch / EXP text is too small or blurry. I won't guess — please take a closer, sharper photo of that part in good light.",
 };
 export const EXPIRY_CHECK = { hi: "क्या समाप्ति तिथि सही है? कृपया पत्ते पर देखिए", en: "Is the expiry date correct? Please check the strip" };
@@ -60,6 +60,9 @@ export default function Photo() {
   const runCheck = useRunCheck();
   const camRef = useRef<HTMLInputElement>(null);
   const galRef = useRef<HTMLInputElement>(null);
+  // Came here from a "take photo" button: open the camera at once. If the browser blocks it, the button is here.
+  const openCamera = screen.name === "photo" && screen.camera;
+  useEffect(() => { if (openCamera) camRef.current?.click(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [previews, setPreviews] = useState<string[]>([]);
   // Each photo read gets a number; cancelling or starting again makes older answers be ignored.
   const readNo = useRef(0);
@@ -194,7 +197,7 @@ export default function Photo() {
       {busy && (
         <div className="text-center" data-testid="reading">
           <Spinner label={t("readingPhoto")} />
-          {!online && <p className="-mt-4 text-[19px] font-semibold text-ink" data-testid="device-progress">{lang === "hi" ? "इसी फ़ोन पर पढ़ रहा हूँ…" : "Reading on this device…"}</p>}
+          {!online && <p className="-mt-4 text-[19px] font-semibold text-ink" data-testid="device-progress">{lang === "hi" ? "इसी फ़ोन पर पढ़ा जा रहा है…" : "Reading on this device…"}</p>}
           {secs >= 10 && (
             <div className="mt-2" data-testid="reading-slow">
               <p className="text-[19px] leading-snug text-ink">{t("photoSlow")}</p>

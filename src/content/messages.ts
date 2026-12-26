@@ -370,7 +370,7 @@ export const ERRORS = {
     en: "No internet, so the photo couldn't be read. Try again, or type the batch number — the check itself works offline.",
   },
   closerPhoto: {
-    hi: "Batch / EXP साफ़ नहीं दिखा। अंदाज़ा नहीं लगाऊँगा — उस हिस्से की पास से, रोशनी में साफ़ फ़ोटो लीजिए।",
+    hi: "Batch / EXP साफ़ नहीं दिखा। अंदाज़ा नहीं लगाया जाएगा — उस हिस्से की पास से, रोशनी में साफ़ फ़ोटो लीजिए।",
     en: "The Batch / EXP text is too small or blurry. I won't guess — take a closer, sharper photo of that part in good light.",
   },
   timeout: {

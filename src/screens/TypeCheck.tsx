@@ -54,7 +54,7 @@ export default function TypeCheck() {
         )}
         <Field label={t("batchNo")} hint={t("batchHint")}>
           <div className="flex gap-2">
-            <input className={cx(inputCls, "num min-w-0 !text-[28px] font-bold")} value={batch} onChange={(e) => setBatch(e.target.value.toUpperCase())} placeholder={TXT.batchPh[lang]} autoCapitalize="characters" autoComplete="off" enterKeyHint="search" data-testid="type-batch" />
+            <input autoFocus={screen.name === "type" && screen.focusBatch} className={cx(inputCls, "num min-w-0 !text-[28px] font-bold")} value={batch} onChange={(e) => setBatch(e.target.value.toUpperCase())} placeholder={TXT.batchPh[lang]} autoCapitalize="characters" autoComplete="off" enterKeyHint="search" data-testid="type-batch" />
             <button type="button" onClick={() => setKeypad(true)} aria-label={lang === "hi" ? "बड़े बटन वाला कीपैड" : "Big-button keypad"} className="grid w-16 shrink-0 place-items-center rounded-2xl border-[1.5px] border-edge text-ink" data-testid="keypad-open">
                     <Grid3x3 size={26} />
                   </button>
