@@ -234,6 +234,16 @@ function scoreEntry(e: DictEntry, wins: Win[], total: number): number {
 const devoice = (s: string) => s.replace(/g/g, "k").replace(/d/g, "t").replace(/b/g, "p").replace(/G/g, "K").replace(/D/g, "T").replace(/B/g, "P");
 const devoiceEntry = (e: DictEntry): DictEntry => ({ ...e, keys: e.keys.map(devoice), folded: devoice(e.folded), parts: e.parts.map(devoice) });
 
+const JOINED_MIN = 0.72;
+
+/** All the words of a two-to-five word English-letter phrase as one, else "". */
+function joined(text: string): string {
+  if (/[^\x00-\x7F]/.test(text)) return "";
+  const words = text.toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  const all = words.join("");
+  return words.length >= 2 && words.length <= 5 && all.length >= 7 && all.length <= 24 ? all : "";
+}
+
 export function matchSpoken(text: string, dict: DictEntry[], limit = 4, min = 0.6): SpokenMatch[] {
   const tamil = scriptOf(text) === "ta";
   const w0 = windows(text);
@@ -247,7 +257,26 @@ export function matchSpoken(text: string, dict: DictEntry[], limit = 4, min = 0.
     if (e.common) s += 0.03; // tie-break towards everyday names
     if (s >= min) scored.push({ entry: e0, score: Math.min(1, s) });
   }
-  scored.sort((a, b) => b.score - a.score || Number(!!b.entry.common) - Number(!!a.entry.common) || a.entry.name.length - b.entry.name.length);
+  // Speech-to-text often cuts one long name into everyday words ("tell me Satan" for Telmisartan), and the
+  // filler list would drop "me". So the whole phrase, joined, is also compared with the everyday names, and
+  // the closest one is offered first. It is only offered: the person still has to tap it.
+  const said = joined(text);
+  if (said) {
+    const k = phoneticKey(said);
+    let best: SpokenMatch | null = null;
+    for (const e of dict) {
+      if (!e.common || e.parts.length !== 1 || e.folded.length < 7) continue;
+      const score = scorePair(said, k, e.folded, e.keys[0] ?? "");
+      if (score >= JOINED_MIN && (!best || score > best.score)) best = { entry: e, score };
+    }
+    if (best) {
+      const at = scored.findIndex((m) => m.entry.name === best!.entry.name);
+      if (at >= 0) scored.splice(at, 1);
+    }
+    scored.sort((a, b) => b.score - a.score || Number(!!b.entry.common) - Number(!!a.entry.common) || a.entry.name.length - b.entry.name.length);
+    if (best) scored.unshift(best);
+  }
+  if (!said) scored.sort((a, b) => b.score - a.score || Number(!!b.entry.common) - Number(!!a.entry.common) || a.entry.name.length - b.entry.name.length);
   // One option per sound: "Pantoprazol" and "Pantoprazole" are the same choice for the user.
   const out: SpokenMatch[] = [];
   for (const m of scored) {
