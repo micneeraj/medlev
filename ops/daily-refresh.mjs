@@ -81,6 +81,7 @@ async function deployDawaShield(dir) {
 }
 
 const problems = [];
+log("started");
 try {
   const dirs = REPOS.map((r) => checkout(r));
   const source = dirs[0];

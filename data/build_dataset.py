@@ -417,6 +417,8 @@ def build() -> int:
         # Last successful source check: moves only on a clean online run (no failed fetch, no missing month).
         "lastChecked": prev.get("lastChecked") if (OFFLINE or failed or any(m not in months_present for m in expected)) else today,
         "lastCheckAttempted": prev.get("lastCheckAttempted", today) if OFFLINE else today,
+        # The exact moment of the last clean check, for "Last checked" with a time (shown in India time).
+        "lastCheckedAt": prev.get("lastCheckedAt") if (OFFLINE or failed or any(m not in months_present for m in expected)) else datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "bytes": len(body.encode("utf-8")),
         "gzipBytes": len(gzip.compress(body.encode("utf-8"), 9)),
     }
