@@ -152,8 +152,9 @@ export function How() {
         <Stat label={hi ? "गलत धूसर दर" : "False-GREY rate"} value={pct(EM.falseGreyRate)} sub={`${EM.falseGrey} / ${EM.shouldFlag}`} />
         <Stat label={hi ? "मिलान के केस" : "Matching cases"} value={String(EM.cases)} sub={hi ? `${EM.real} असली · ${EM.generated} बनाए गए` : `${EM.real} real · ${EM.generated} generated`} />
         <Stat label={hi ? "टेस्ट पास" : "Tests passed"} value={ET ? `${ET.passed}/${ET.total}` : "—"} />
-        <Stat label={hi ? "हिन्दी/अंग्रेज़ी आवाज़ top-3" : "Hindi/English voice top-3"} value={pct(ES.perLanguage[0]?.top3)} sub={`${ES.perLanguage[0]?.cases ?? 0} ${hi ? "ट्रांसक्रिप्ट" : "transcripts"}`} />
-        <Stat label={hi ? "5 भाषाएँ, आवाज़ top-3" : "5 languages, voice top-3"} value={reg.length ? pct(reg.reduce((n, s) => n + s.top3, 0) / reg.length) : "—"} sub={hi ? "बनाए गए ट्रांसक्रिप्ट" : "generated transcripts"} />
+        <Stat label={hi ? "लिखे हुए शब्दों से दवा का नाम मिलाना (हिन्दी/अंग्रेज़ी)" : "Medicine name matching from text (Hindi/English)"} value={pct(ES.perLanguage[0]?.top3)} sub={`${ES.perLanguage[0]?.cases ?? 0} ${hi ? "ट्रांसक्रिप्ट" : "transcripts"}`} />
+        <Stat label={hi ? "लिखे हुए शब्दों से दवा का नाम मिलाना (5 अन्य भाषाएँ)" : "Medicine name matching from text (5 other languages)"} value={reg.length ? pct(reg.reduce((n, s) => n + s.top3, 0) / reg.length) : "—"} sub={hi ? "बनाए गए ट्रांसक्रिप्ट" : "generated transcripts"} />
+        <p className="col-span-2 text-[18px] leading-snug text-muted">{hi ? "लिखे हुए शब्दों पर परखा गया, असली लोगों की बोली पर नहीं।" : "Tested on written text, not on real people speaking."}</p>
       </div>
       <button onClick={() => go({ name: "transparency" })} className="mt-2 flex min-h-12 items-center text-left text-[19px] font-semibold underline underline-offset-4">{hi ? "मेडलेव कैसे जाँचता है" : "How Medlev checks"}</button>
 
