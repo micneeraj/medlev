@@ -8,12 +8,16 @@ import { EmptyShelf } from "../components/HomeScene";
 import { db, type CabinetItem } from "../lib/db";
 import { expiryStatus, formatExpiry } from "../lib/expiry";
 import { recheckCabinet } from "../lib/sync";
+import { lookAlikes } from "../lib/match";
 import { dateLabel, monthLabel } from "../lib/format";
 import { cabinetSummary } from "../lib/cabinet";
 import { DISPOSAL, EXPIRY, OFFICIAL, NO_DATA, RESULT } from "../content/messages";
 import { useRunCheck } from "../useCheck";
 import { syncMeds } from "../lib/cloud";
 import { PushOffer } from "../components/PushOffer";
+
+const CHECK_CHARS = { hi: "इन अक्षरों को पत्ते पर देखिए (O या 0, I या 1, B या 8, S या 5)", en: "Check these characters on the strip (O or 0, I or 1, B or 8, S or 5)" };
+const CHECK_ON_STRIP = { hi: "कृपया इसे पत्ते पर देखकर मिलाइए", en: "Please check this on the strip" };
 
 const TXT = {
   allClear: { hi: (m: string) => `${m} तक के CDSCO डेटा से जाँचा: सब ठीक, कोई चेतावनी नहीं`, en: (m: string) => `Last checked against CDSCO data up to ${m}: all clear` },
@@ -118,6 +122,11 @@ export default function Cabinet() {
                     <span className="mt-2 block text-[23px] font-bold leading-tight [overflow-wrap:anywhere]">{it.name}</span>
                     <span className="block text-[18px] text-muted">{it.who || TXT.family[lang]}</span>
                     <span className="mt-1 block text-[18px] text-muted">{t("batchNo")}: <b className="num text-[21px] text-ink">{it.batch || "—"}</b></span>
+                    {level === "AMBER" && shown.reason === "near-batch" && (
+                      <span className="mt-1 block text-[19px] font-semibold leading-snug text-ink" data-testid="confirm-saved-batch">
+                        {lookAlikes(it.batch).length ? <>{CHECK_CHARS[lang]}: <span className="num">{lookAlikes(it.batch).join(" ")}</span></> : CHECK_ON_STRIP[lang]}
+                      </span>
+                    )}
                   </span>
                   <ChevronRight className="mt-1 shrink-0 text-muted" />
                 </button>

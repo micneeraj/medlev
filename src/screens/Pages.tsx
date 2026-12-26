@@ -212,7 +212,7 @@ export function Transparency() {
   return (
     <Page title={hi ? "मेडलेव कैसे जाँचता है" : "How Medlev checks"}>
       <div data-testid="check-summary">
-        <p className="text-[24px] leading-snug text-ink">{hi ? "हमने मेडलेव को परखा:" : "We tested Medlev:"}</p>
+        <p className="text-[24px] leading-snug text-ink">{hi ? "हमने मेडलेव के मिलान को परखा:" : "We tested Medlev's matching:"}</p>
         {[
           [counts.cases, hi ? "बार" : "times"],
           [counts.missed, hi ? "चेतावनी वाली दवाएँ छूटीं" : "flagged medicines missed"],
@@ -224,7 +224,7 @@ export function Transparency() {
           </p>
         ))}
       </div>
-      <p className="mt-6 text-[19px] leading-snug text-ink">{hi ? "ये परीक्षण के नतीजे हैं। हमेशा अपने डॉक्टर या केमिस्ट से पूछिए।" : "These are test results. Always check with your doctor or chemist."}</p>
+      <p className="mt-6 text-[19px] leading-snug text-ink">{hi ? "ये परीक्षण के नतीजे हैं। हमेशा अपने डॉक्टर या केमिस्ट से पूछिए। फ़ोटो ग़लत पढ़ी जा सकती है, इसलिए बैच नंबर हमेशा पक्का कीजिए।" : "These are test results. Always check with your doctor or chemist. Photos can be misread, so always confirm the batch number."}</p>
       <p className="mt-3 text-[18px] leading-snug text-muted" data-testid="last-checked">{hi ? `${count} सरकारी CDSCO चेतावनियाँ। पिछली जाँच: ${when}` : `${count} official CDSCO alerts. Last checked: ${when}`}</p>
       <button onClick={() => go({ name: "method" })} className="mt-3 flex min-h-12 items-center text-[19px] font-semibold underline underline-offset-4" data-testid="method-link">{hi ? "पूरा परीक्षण तरीका" : "Full test method"}</button>
     </Page>

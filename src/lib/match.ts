@@ -36,6 +36,9 @@ export const BRAND_GENERIC: Record<string, string> = {
   VOVERAN: "DICLOFENAC", ZERODOL: "ACECLOFENAC", OMEZ: "OMEPRAZOLE", MONTAIR: "MONTELUKAST", CETZINE: "CETIRIZINE",
 };
 
+/** Raise when a matching rule changes: saved medicines are then checked again on the next open. */
+export const MATCH_RULES = 2;
+
 /** Characters OCR and people commonly confuse on strips: O/0, I/L/1, S/5, B/8, Z/2. */
 export function ocrKey(batch: string): string {
   return batch.replace(/O/g, "0").replace(/[IL]/g, "1").replace(/S/g, "5").replace(/B/g, "8").replace(/Z/g, "2");

@@ -18,7 +18,7 @@ export interface CabinetItem {
   expiry?: string;
   who?: string;
   addedAt: string;
-  lastCheck?: { level: Level; reason: MatchReason; recordIds: string[]; version: string; at: string };
+  lastCheck?: { level: Level; reason: MatchReason; recordIds: string[]; version: string; at: string; rules?: number };
   changedAt?: string; // set when a re-check changes the colour
   expiryNotified?: string;
 }

@@ -163,3 +163,5 @@ Source: `src/content/guide.ts`. The welcome lines were supplied by Neeraj; the r
 **Name in recordings:** spelled differently for the voice in en, hi, pa, ta so it is heard as Med-lev. Checked by transcription only, not by ear.
 
 **Voice limit message**: see `public/i18n/*.json`, key starting "Voice checking has reached".
+
+**Checks page (matching only, photo note)**: machine-written in pa, gu, mr, kn, ta; see `public/i18n/*.json`, keys starting "We tested Medlev's matching" and "These are test results".
