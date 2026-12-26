@@ -3,6 +3,7 @@
 //   - reads the text printed on a strip photo,
 //   - explains an official record in simple words / answers follow-up questions.
 // AI never decides a result colour and never writes a safety message.
+import { RETRY_READ_MS, settleFast, within } from "./settle";
 import { getGenerativeModel, ThinkingLevel, InferenceMode, type ChatSession } from "firebase/ai";
 import { getToken } from "firebase/app-check";
 import { ai, appCheck, CLOUD_MODEL, TRANSCRIBE_MODEL } from "./firebase";
@@ -215,7 +216,7 @@ async function readCloud(file: Blob): Promise<AiText<LabelReading>> {
   const t0 = performance.now();
   const photo = await preparePhoto(file);
   const small = await photo.fast();
-  const done = await Promise.allSettled(PHOTO_MODELS.map((n) => cloudRead(n, small, FAST_LABEL_PROMPT, "photo-full")));
+  const done = await settleFast(PHOTO_MODELS.map((n) => cloudRead(n, small, FAST_LABEL_PROMPT, "photo-full")));
   const ok = done.flatMap((d) => (d.status === "fulfilled" ? [d.value] : []));
   if (!ok.length) {
     const why = done.map((d) => (d as PromiseRejectedResult).reason);
@@ -228,7 +229,7 @@ async function readCloud(file: Blob): Promise<AiText<LabelReading>> {
   let s: { reading: LabelReading | null; quality: StripRead["quality"] } = { reading: compareReads(first?.reading ?? null, second?.reading ?? null), quality: worst };
   if (!s.reading?.batch.value && worst !== "blurry") {
     try {
-      const again = await cloudRead(PHOTO_MODELS[0], await photo.enhanced(), ENHANCED_NOTE + FAST_LABEL_PROMPT, "photo-enhanced");
+      const again = await within(cloudRead(PHOTO_MODELS[0], await photo.enhanced(), ENHANCED_NOTE + FAST_LABEL_PROMPT, "photo-enhanced"), RETRY_READ_MS);
       // A batch seen by only one read is shown as "please check".
       if (again.reading?.batch.value) s = { reading: mergeLabels(s.reading, { ...again.reading, batch: { ...again.reading.batch, uncertain: true } }), quality: again.quality };
     } catch { /* keep the first reads */ }
